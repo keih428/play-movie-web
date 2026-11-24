@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { formatJstDateTime } from "@/lib/domain/datetime";
 import { buildTeamApiPath } from "@/lib/domain/team";
 import type { VideoLibrary, VideoLibraryNode } from "@/lib/domain/types";
+import { postToVideoChannel } from "@/lib/server/portal-slack";
+import { formatVideoAddedMessage } from "@/lib/domain/video-notice";
 
 type VideoLibraryClientProps = {
   initialLibrary: VideoLibrary;
@@ -518,6 +520,15 @@ export function VideoLibraryClient({
     setName("");
     setUrl("");
     setNote("");
+
+    if(mode === "link"){
+      const slack = await postToVideoChannel(
+        formatVideoAddedMessage({ name, url }),
+      );
+      if (!slack.ok) {
+        console.log("[components] video channel", slack.detail);// TODO これここに書いてていいのか分からなかったので、確認お願いしたいです。
+      }
+    }
   }
 
   async function handleDelete(id: string) {
