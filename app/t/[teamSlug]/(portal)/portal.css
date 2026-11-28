@@ -3364,6 +3364,43 @@ a.tp-place-link {
   gap: 12px;
 }
 
+/* ふだんは畳む(2026-11-28 から)。見出しの行を押すと開く */
+.tp-note-missing summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.tp-note-missing-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  min-width: 0;
+}
+
+.tp-note-missing summary::-webkit-details-marker {
+  display: none;
+}
+
+.tp-note-missing summary::after {
+  content: "＋";
+  flex: none;
+  margin-left: auto;
+  color: var(--tp-muted);
+}
+
+.tp-note-missing[open] summary::after {
+  content: "−";
+}
+
+.tp-note-missing-title {
+  font-size: 17px;
+  font-weight: 700;
+}
+
 .tp-note-missing-week {
   display: grid;
   gap: 6px;

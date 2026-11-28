@@ -13,7 +13,7 @@ import {
   isNoteWritten,
   type NoteFeed,
 } from "@/lib/domain/notes";
-import { listMissingNotesByWeek, noteKey, noteWrittenRate } from "@/lib/domain/note-missing";
+import { listMissingNotesByWeek, noteKey, noteWrittenRate, type NoteMissingWeek } from "@/lib/domain/note-missing";
 import { canExportNotes, canModerateNotes, getMemberGroup, isPortalTeam } from "@/lib/domain/portal";
 import { buildTeamMilestonesPath, buildTeamNotesPath } from "@/lib/domain/team";
 import {
@@ -144,8 +144,14 @@ export default async function TeamNotesPage({ params, searchParams }: PageProps)
       </header>
 
       {missingWeeks.length > 0 ? (
-        <section className="tp-section tp-note-missing">
-          <h2>まだノートを書いていない人</h2>
+        // ふだんは畳んで、1行(人数と記入率)だけ見せる(けーいちの依頼、2026-11-28)。
+        <details className="tp-section tp-note-missing">
+          <summary>
+            <span className="tp-note-missing-head">
+              <span className="tp-note-missing-title">まだノートを書いていない人</span>
+              <span className="tp-small tp-muted">{describeMissingWeek(missingWeeks[0], today)}</span>
+            </span>
+          </summary>
           <p className="tp-small tp-muted">練習に出た日(欠席の連絡がない日)のノートが、まだの人。書くと消えます。</p>
           {missingWeeks.map((week) => {
             const rate = noteWrittenRate(week);
@@ -181,7 +187,7 @@ export default async function TeamNotesPage({ params, searchParams }: PageProps)
               </div>
             );
           })}
-        </section>
+        </details>
       ) : null}
 
       {canWrite ? (
@@ -350,4 +356,12 @@ export default async function TeamNotesPage({ params, searchParams }: PageProps)
       ) : null}
     </>
   );
+}
+
+/** 畳んだときに見せる1行。いちばん新しい週の人数と記入率。 */
+function describeMissingWeek(week: NoteMissingWeek, today: string): string {
+  const label = week.weekStart === getDutyWeekStart(today) ? "今週" : "先週";
+  const rate = noteWrittenRate(week);
+  const count = week.missing.length > 0 ? `${week.missing.length}人` : "全員書いた";
+  return rate !== null ? `${label} ${count}・記入率 ${rate}%` : `${label} ${count}`;
 }
