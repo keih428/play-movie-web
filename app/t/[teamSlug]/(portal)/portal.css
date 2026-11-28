@@ -3358,6 +3358,47 @@ a.tp-place-link {
   font-weight: 700;
 }
 
+/* ---------- バレーノート:まだ書いていない人(週ごと。2026-11-28 から) ---------- */
+.tp-note-missing {
+  display: grid;
+  gap: 12px;
+}
+
+.tp-note-missing-week {
+  display: grid;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--tp-line);
+}
+
+.tp-note-missing-week h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  font-size: 15px;
+}
+
+.tp-note-missing-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tp-note-missing-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+}
+
+.tp-note-missing-list a {
+  color: var(--tp-accent);
+  font-weight: 700;
+}
+
 .tp-duty-badge {
   padding: 0 6px;
   border-radius: 6px;

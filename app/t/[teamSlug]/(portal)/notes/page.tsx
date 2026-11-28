@@ -13,6 +13,7 @@ import {
   isNoteWritten,
   type NoteFeed,
 } from "@/lib/domain/notes";
+import { listMissingNotesByWeek, noteKey, noteWrittenRate } from "@/lib/domain/note-missing";
 import { canExportNotes, canModerateNotes, getMemberGroup, isPortalTeam } from "@/lib/domain/portal";
 import { buildTeamMilestonesPath, buildTeamNotesPath } from "@/lib/domain/team";
 import {
@@ -21,6 +22,7 @@ import {
   listNotes,
   listPracticeDayOverrides,
 } from "@/lib/server/portal-note-store";
+import { listReports } from "@/lib/server/portal-attendance-store";
 import { getPracticeSchedule } from "@/lib/server/portal-calendar";
 import { getWeekDuties } from "@/lib/server/portal-comment-duty-store";
 import { listMembers } from "@/lib/server/portal-member-store";
@@ -58,16 +60,20 @@ export default async function TeamNotesPage({ params, searchParams }: PageProps)
   const ownFeed: NoteFeed = getMemberGroup(current.position) ?? "all";
   const feed = NOTE_FEEDS.includes(requestedFeed as NoteFeed) ? (requestedFeed as NoteFeed) : ownFeed;
 
-  const [notes, overrides, schedule, unreadCounts, recentOwnNotes] = await Promise.all([
+  // まだ書いていない人の一覧は先週の月曜から数える(下の missingWeeks)。
+  const missingFrom = addDaysToDate(getDutyWeekStart(today), -7);
+  const [notes, overrides, schedule, unreadCounts, recentOwnNotes, weekNotes, weekReports] = await Promise.all([
     listNotes(teamSlug, {
       group: feed === "all" || feed === "team" ? undefined : feed,
       teamOnly: feed === "team",
       limit: FEED_LIMIT,
     }),
     listPracticeDayOverrides(teamSlug),
-    getPracticeSchedule(teamSlug, addDaysToDate(today, -7), today),
+    getPracticeSchedule(teamSlug, missingFrom, today),
     getUnreadCounts(current.id),
     canWrite ? listNotes(teamSlug, { memberId: current.id, from: addDaysToDate(today, -7) }) : [],
+    listNotes(teamSlug, { from: missingFrom, limit: 2000 }),
+    listReports(teamSlug, { from: missingFrom, to: today }),
   ]);
   const unreadTotal = Object.values(unreadCounts).reduce((total, count) => total + count, 0);
   // 一覧の中でコメントを開けるように、並べるノートのコメントをまとめて読む。
@@ -92,6 +98,19 @@ export default async function TeamNotesPage({ params, searchParams }: PageProps)
   const commentedNoteIds = new Set(
     dutyComments.filter((comment) => comment.memberId === current.id).map((comment) => comment.noteId),
   );
+
+  // 練習に出たのにまだ書いていない人を、週ごとに全員に見せる(けーいちの依頼、2026-11-28。記入率が低いため)。
+  const missingWeeks = listMissingNotesByWeek({
+    today,
+    practiceDates: schedule.dates,
+    members: members.filter((member) => member.position).map((member) => ({ id: member.id, name: member.displayName })),
+    absentKeys: new Set(
+      weekReports.filter((report) => report.kind === "absent").map((report) => noteKey(report.memberId, report.practiceDate)),
+    ),
+    writtenKeys: new Set(
+      weekNotes.filter(isNoteWritten).map((note) => noteKey(note.memberId, note.practiceDate)),
+    ),
+  });
 
   // まだ書いていない練習日は、今日の練習と、その前の直近1回の練習だけ(新しい順)。
   // 欠席した日がずっと残り続けないように、それより前の日は出さない(けーいちの決定、2026-10-20)。
@@ -123,6 +142,47 @@ export default async function TeamNotesPage({ params, searchParams }: PageProps)
           ) : null}
         </div>
       </header>
+
+      {missingWeeks.length > 0 ? (
+        <section className="tp-section tp-note-missing">
+          <h2>まだノートを書いていない人</h2>
+          <p className="tp-small tp-muted">練習に出た日(欠席の連絡がない日)のノートが、まだの人。書くと消えます。</p>
+          {missingWeeks.map((week) => {
+            const rate = noteWrittenRate(week);
+            const isThisWeek = week.weekStart === getDutyWeekStart(today);
+            return (
+              <div key={week.weekStart} className="tp-note-missing-week">
+                <h3>
+                  {isThisWeek
+                    ? `今週 ${formatNoteDate(week.weekStart)}〜(昨日まで)`
+                    : `先週 ${formatNoteDate(week.weekStart)}〜${formatNoteDate(week.weekEnd)}`}
+                  {rate !== null ? (
+                    <span className="tp-small tp-muted">
+                      記入率 {rate}%({week.written}/{week.expected})
+                    </span>
+                  ) : null}
+                </h3>
+                {week.missing.length > 0 ? (
+                  <ul className="tp-note-missing-list">
+                    {week.missing.map((entry) => (
+                      <li key={entry.memberId}>
+                        {entry.memberId === current.id ? (
+                          <Link href={`${basePath}/write?date=${entry.dates[0]}`}>{entry.name}(自分)</Link>
+                        ) : (
+                          <Link href={`${basePath}/member?id=${entry.memberId}`}>{entry.name}</Link>
+                        )}
+                        <span className="tp-small tp-muted">{entry.dates.map(formatNoteDate).join("・")}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="tp-small tp-muted">全員書いています。</p>
+                )}
+              </div>
+            );
+          })}
+        </section>
+      ) : null}
 
       {canWrite ? (
         <section className="tp-section tp-milestones">
