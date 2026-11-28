@@ -84,6 +84,11 @@ export function postToMatchChannel(text: string): Promise<{ ok: boolean; detail:
   return postToChannel("SLACK_MATCH_CHANNEL", "試合のチャンネル", text);
 }
 
+/** 動画ライブラリに動画を追加したことを、動画のチャンネル(`SLACK_VIDEO_CHANNEL`)に流す(2026-11-28 から)。 */
+export function postToVideoChannel(text: string): Promise<{ ok: boolean; detail: string }> {
+  return postToChannel("SLACK_VIDEO_CHANNEL", "動画のチャンネル", text);
+}
+
 export type SlackCheck = {
   step: string;
   ok: boolean;
