@@ -20,6 +20,7 @@ export type MemberDraft = {
   serveLevel: string;
   slackId: string;
   active: boolean;
+  onLeave: boolean;
 };
 
 export const EMPTY_DRAFT: MemberDraft = {
@@ -39,6 +40,7 @@ export const EMPTY_DRAFT: MemberDraft = {
   serveLevel: "1",
   slackId: "",
   active: true,
+  onLeave: false,
 };
 
 export function toDraft(member: Member): MemberDraft {
@@ -59,6 +61,7 @@ export function toDraft(member: Member): MemberDraft {
     serveLevel: String(member.serveLevel),
     slackId: member.slackId ?? "",
     active: member.active,
+    onLeave: member.onLeave,
   };
 }
 

@@ -212,6 +212,7 @@ export function PortalMembersClient({
                         ) : null}
                       </span>
                       {member.id === currentMemberId ? <span className="tp-sub">自分</span> : null}
+                      {member.onLeave ? <span className="tp-sub">休部中</span> : null}
                       {member.active ? null : <span className="tp-sub">名簿から外した</span>}
                     </td>
                     {isPlayerTable ? (
@@ -458,6 +459,14 @@ export function PortalMembersClient({
                 onChange={(event) => setField("isExecutive", event.target.checked)}
               />
               {EXECUTIVE_LABEL}(ホームのチームの目標と、データベース/マニュアルを編集できる)
+            </label>
+            <label className="tp-check">
+              <input
+                type="checkbox"
+                checked={draft.onLeave}
+                onChange={(event) => setField("onLeave", event.target.checked)}
+              />
+              休部中(ログインはそのまま。コメント当番と、ノートの「まだ書いていない人」から外す)
             </label>
             <label className="tp-check">
               <input
