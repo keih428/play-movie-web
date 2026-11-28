@@ -63,6 +63,8 @@ export type Member = {
   serveLevel: MemberServeLevel;
   slackId: string | null;
   active: boolean;
+  // 休部中(2026-11-28 から)。ログイン・名簿はそのまま。コメント当番とノートの「まだ書いていない人」から外す(isNotePlayer)。
+  onLeave: boolean;
   sortOrder: number;
 };
 
@@ -160,6 +162,14 @@ export function sortMembers<T extends Pick<Member, "grade" | "number" | "sortOrd
       compareMemberNumbers(left.number, right.number) ||
       left.sortOrder - right.sortOrder,
   );
+}
+
+/**
+ * ノートを書く人として数えるか:ポジションのあるプレイヤーで、休部中でない人。
+ * コメント当番の組み合わせと、ノートの「まだ書いていない人」に使う(休部中を外すのは 2026-11-28 から。けーいち)。
+ */
+export function isNotePlayer(member: Pick<Member, "position" | "onLeave">): boolean {
+  return Boolean(member.position) && !member.onLeave;
 }
 
 export function isPortalTeam(teamSlug: string | undefined): boolean {

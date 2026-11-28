@@ -34,6 +34,7 @@ type MemberRow = {
   serve_level: number | null;
   slack_id: string | null;
   active: boolean;
+  on_leave: boolean;
   sort_order: number;
 };
 
@@ -45,6 +46,7 @@ export type MemberPatch = Partial<
     serveLevel: MemberServeLevel;
     slackId: string | null;
     active: boolean;
+    onLeave: boolean;
   }
 >;
 
@@ -65,6 +67,7 @@ const PATCH_COLUMNS: Record<keyof MemberPatch, string> = {
   serveLevel: "serve_level",
   slackId: "slack_id",
   active: "active",
+  onLeave: "on_leave",
 };
 
 function toMember(row: MemberRow): Member {
@@ -90,6 +93,7 @@ function toMember(row: MemberRow): Member {
     serveLevel: (row.serve_level === 2 || row.serve_level === 3 ? row.serve_level : 1) as MemberServeLevel,
     slackId: row.slack_id,
     active: row.active,
+    onLeave: row.on_leave,
     sortOrder: row.sort_order,
   };
 }

@@ -58,3 +58,20 @@ export function buildCommentDuties(
   }
   return best;
 }
+
+/**
+ * 今週の組から、外す人(休部中にした人など)を抜いて、輪をつなぎ直す(2026-11-28 から)。
+ * A → X → B なら A → B にする。ほかの人の受け持ちは変えない。2人より少なくなったら空。
+ */
+export function removeFromDuties(pairs: CommentDutyPair[], removedIds: Set<string>): CommentDutyPair[] {
+  let result = [...pairs];
+  for (const removedId of removedIds) {
+    const incoming = result.find((pair) => pair.targetId === removedId);
+    const outgoing = result.find((pair) => pair.commenterId === removedId);
+    result = result.filter((pair) => pair.commenterId !== removedId && pair.targetId !== removedId);
+    if (incoming && outgoing && incoming.commenterId !== outgoing.targetId) {
+      result.push({ commenterId: incoming.commenterId, targetId: outgoing.targetId });
+    }
+  }
+  return result.length >= 2 ? result : [];
+}

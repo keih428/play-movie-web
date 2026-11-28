@@ -670,6 +670,12 @@ const MIGRATIONS: { id: string; sql: string }[] = [
       ALTER TABLE note_comments ADD COLUMN photo_ids jsonb NOT NULL DEFAULT '[]'::jsonb
     `,
   },
+  {
+    id: "037_member_on_leave",
+    // 休部中の印(2026-11-28 から。けーいち)。名簿には載せたままログインもできるが、
+    // コメント当番とノートの「まだ書いていない人」の数には入れない。
+    sql: `ALTER TABLE members ADD COLUMN on_leave boolean NOT NULL DEFAULT false`,
+  },
 ];
 
 function getDatabaseUrl() {

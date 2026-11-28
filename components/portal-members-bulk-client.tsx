@@ -29,13 +29,14 @@ type PortalMembersBulkClientProps = {
 
 type TextKey = "number" | "name" | "givenName" | "grade" | "title" | "slackId";
 type ChoiceKey = "position" | "role" | "tier" | "slot" | "serveLevel";
-type FlagKey = "isLeader" | "isTrainingLead" | "isSystemAdmin" | "isExecutive" | "active";
+type FlagKey = "isLeader" | "isTrainingLead" | "isSystemAdmin" | "isExecutive" | "onLeave" | "active";
 
 const FLAG_COLUMNS: { key: FlagKey; label: string }[] = [
   { key: "isLeader", label: "リーダー" },
   { key: "isTrainingLead", label: TRAINING_LEAD_LABEL },
   { key: "isSystemAdmin", label: SYSTEM_ADMIN_LABEL },
   { key: "isExecutive", label: EXECUTIVE_LABEL },
+  { key: "onLeave", label: "休部中" },
   { key: "active", label: "名簿に載せる" },
 ];
 

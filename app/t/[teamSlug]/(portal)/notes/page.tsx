@@ -14,7 +14,7 @@ import {
   type NoteFeed,
 } from "@/lib/domain/notes";
 import { getNoteMissingFrom, listMissingNotes, noteKey, noteWrittenRate } from "@/lib/domain/note-missing";
-import { canExportNotes, canModerateNotes, getMemberGroup, isPortalTeam } from "@/lib/domain/portal";
+import { canExportNotes, canModerateNotes, getMemberGroup, isNotePlayer, isPortalTeam } from "@/lib/domain/portal";
 import { buildTeamMilestonesPath, buildTeamNotesPath } from "@/lib/domain/team";
 import {
   getUnreadCounts,
@@ -103,7 +103,8 @@ export default async function TeamNotesPage({ params, searchParams }: PageProps)
   const missingNotes = listMissingNotes({
     today,
     practiceDates: schedule.dates,
-    members: members.filter((member) => member.position).map((member) => ({ id: member.id, name: member.displayName })),
+    // 休部中の人は数えない(2026-11-28 から)。
+    members: members.filter(isNotePlayer).map((member) => ({ id: member.id, name: member.displayName })),
     absentKeys: new Set(
       weekReports.filter((report) => report.kind === "absent").map((report) => noteKey(report.memberId, report.practiceDate)),
     ),
@@ -117,7 +118,7 @@ export default async function TeamNotesPage({ params, searchParams }: PageProps)
   const writtenDates = new Set(recentOwnNotes.filter(isNoteWritten).map((note) => note.practiceDate));
   const practiceDates = [...schedule.dates].sort();
   const latestPast = practiceDates.filter((date) => date < today).pop();
-  const missingDates = canWrite
+  const missingDates = canWrite && !current.onLeave
     ? [practiceDates.includes(today) ? today : null, latestPast ?? null].filter(
         (date): date is string => date !== null && !writtenDates.has(date),
       )

@@ -80,6 +80,9 @@ export function parseMemberInput(
     if ("active" in body) {
       patch.active = Boolean(body.active);
     }
+    if ("onLeave" in body) {
+      patch.onLeave = Boolean(body.onLeave);
+    }
     if ("title" in body) {
       patch.title = readText(body.title);
     }
