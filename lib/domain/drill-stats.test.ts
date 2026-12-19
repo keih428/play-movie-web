@@ -7,8 +7,11 @@ import {
   getGoodRate,
   normalizeDrillName,
   parseStatsTab,
+  splitDrillNameSlot,
   tableDrillCounts,
   totalOf,
+  withDrillNameBase,
+  withDrillNameSlot,
 } from "@/lib/domain/drill-stats";
 
 describe("マネージャーの集計", () => {
@@ -38,6 +41,41 @@ describe("マネージャーの集計", () => {
     expect(normalizeDrillName("  サーブ練  1  ")).toBe("サーブ練 1");
     expect(normalizeDrillName("   ")).toBeNull();
     expect(normalizeDrillName("あ".repeat(41))).toBeNull();
+  });
+
+  it("枠のボタンは、名前の後ろに半角スペースと枠を付け、すでにあれば付け替える", () => {
+    expect(withDrillNameSlot("サーブ練", "AB")).toBe("サーブ練 AB");
+    expect(withDrillNameSlot("サーブ練 AB", "C")).toBe("サーブ練 C");
+    expect(withDrillNameSlot("サーブ練 C", "AB")).toBe("サーブ練 AB");
+    expect(withDrillNameSlot("サーブ練 AB", "AB")).toBe("サーブ練 AB");
+    expect(withDrillNameSlot("サーブ練  ", "C")).toBe("サーブ練 C");
+    // 名前が空なら枠だけ。枠だけの名前も付け替える
+    expect(withDrillNameSlot("", "AB")).toBe("AB");
+    expect(withDrillNameSlot("AB", "C")).toBe("C");
+    // 空白なしでくっついた文字は枠と見ない
+    expect(withDrillNameSlot("サーブ練C", "AB")).toBe("サーブ練C AB");
+  });
+
+  it("枠を付けても、名前の長さの上限を超えない(前を削って枠は残す)", () => {
+    const long = "あ".repeat(40);
+    expect(withDrillNameSlot(long, "AB")).toBe(`${"あ".repeat(37)} AB`);
+    expect(withDrillNameSlot(long, "AB").length).toBe(40);
+    expect(withDrillNameSlot(`${"あ".repeat(37)} AB`, "C")).toBe(`${"あ".repeat(37)} C`);
+    expect(normalizeDrillName(withDrillNameSlot(long, "C"))).not.toBeNull();
+  });
+
+  it("名前の候補のボタンは、いま付いている枠を残して名前を入れ替える", () => {
+    expect(withDrillNameBase("ゲーム AB", "サーブ練")).toBe("サーブ練 AB");
+    expect(withDrillNameBase("ゲーム C", "サーブ練")).toBe("サーブ練 C");
+    expect(withDrillNameBase("ゲーム", "サーブ練")).toBe("サーブ練");
+    expect(withDrillNameBase("", "サーブ練")).toBe("サーブ練");
+    expect(withDrillNameBase("AB", "サーブ練")).toBe("サーブ練 AB");
+  });
+
+  it("名前を枠より前と枠に分ける", () => {
+    expect(splitDrillNameSlot("スパイク練習 AB")).toEqual({ base: "スパイク練習", slot: "AB" });
+    expect(splitDrillNameSlot("C")).toEqual({ base: "", slot: "C" });
+    expect(splitDrillNameSlot("レセプション")).toEqual({ base: "レセプション", slot: null });
   });
 });
 

@@ -4064,6 +4064,11 @@ button.tp-mystats-course {
   cursor: pointer;
 }
 
+/* メニューの名前に付ける枠(AB・C)の列。見出し「枠」をボタンと縦の中央でそろえる(2026-12-19 から) */
+.tp-drill-slots {
+  align-items: center;
+}
+
 .tp-drill-list {
   display: grid;
   margin: 8px 0 0;
