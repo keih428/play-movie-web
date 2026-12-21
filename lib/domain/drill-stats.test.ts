@@ -69,6 +69,22 @@ describe("マネージャーの集計", () => {
     expect(withDrillNameSlot("サーブ練 AC", "A")).toBe("サーブ練 AC A");
   });
 
+  it("6つのどの枠でも、候補のボタンで枠が残り、上限を超えない", () => {
+    for (const slot of DRILL_NAME_SLOTS) {
+      expect(withDrillNameBase(`ゲーム ${slot}`, "サーブ練")).toBe(`サーブ練 ${slot}`);
+      const long = withDrillNameSlot("あ".repeat(40), slot);
+      expect(long).toBe(`${"あ".repeat(40 - slot.length - 1)} ${slot}`);
+      expect(normalizeDrillName(long)).not.toBeNull();
+    }
+  });
+
+  it("手で打った名前でも、終わりが「空白+枠」なら枠と見なす", () => {
+    expect(withDrillNameSlot("パターン A", "AB")).toBe("パターン AB");
+    expect(withDrillNameBase("プラン B", "スパイク練習")).toBe("スパイク練習 B");
+    // くっついているものは枠と見なさない
+    expect(withDrillNameSlot("Bパス", "C")).toBe("Bパス C");
+  });
+
   it("枠を付けても、名前の長さの上限を超えない(前を削って枠は残す)", () => {
     const long = "あ".repeat(40);
     expect(withDrillNameSlot(long, "AB")).toBe(`${"あ".repeat(37)} AB`);

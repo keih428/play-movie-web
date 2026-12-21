@@ -4064,7 +4064,7 @@ button.tp-mystats-course {
   cursor: pointer;
 }
 
-/* メニューの名前に付ける枠(AB・C)の列。見出し「枠」をボタンと縦の中央でそろえる(2026-12-19 から) */
+/* メニューの名前に付ける枠(A・B・C・AB・BC・ABC)の列。見出し「枠」をボタンと縦の中央でそろえる(2026-12-19 から) */
 .tp-drill-slots {
   align-items: center;
 }
