@@ -36,7 +36,7 @@ export function DrillCreateForm({ teamSlug, today, tab }: DrillCreateFormProps) 
   const placeholder = `例:${withDrillNameSlot(NAME_SUGGESTIONS[tab][0], "AB")}`;
   const [date, setDate] = useState(today);
   const [name, setName] = useState("");
-  // タブを替えたら名前だけ空にする(2026-12-21 から。前のタブの名前のまま、別の種類のメニューを作らないように)。
+  // タブを替えたら名前だけ空にする(2026-12-21 から、松葉の依頼。前のタブの名前のまま、別の種類のメニューを作らないように)。
   // 日付は残す(過去の日の分をタブをまたいで入れるときに、今日に戻らないように)。
   const [nameTab, setNameTab] = useState(tab);
   if (nameTab !== tab) {
@@ -98,7 +98,7 @@ export function DrillCreateForm({ teamSlug, today, tab }: DrillCreateFormProps) 
           </button>
         ))}
       </div>
-      {/* 2026-12-19 から。メニュー名が単調で AB と C を見分けられないため、
+      {/* 2026-12-19 から、松葉の依頼。メニュー名が単調で AB と C を見分けられないため、
           名前の後ろに枠を付けるボタンを足した。すでに付いていれば付け替える(withDrillNameSlot)。 */}
       <div className="tp-chips tp-drill-slots" role="group" aria-label="枠">
         <span className="tp-label" aria-hidden="true">

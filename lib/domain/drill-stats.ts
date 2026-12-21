@@ -95,7 +95,7 @@ export function normalizeDrillName(value: unknown): string | null {
 
 /**
  * メニューの名前の後ろに付ける枠(A=スタメン、B=それ以外で AB は一緒に動く、C は別行動)。
- * 2026-12-19 から。メニュー名が「サーブ練」「ディグ練」ばかりで単調で、
+ * 2026-12-19 から、松葉の依頼。メニュー名が「サーブ練」「ディグ練」ばかりで単調で、
  * 同じ日の AB と C のメニューを見分けられないため、名前の後ろに「 AB」「 C」を付けるボタンを足した。
  */
 export const DRILL_NAME_SLOTS = ["AB", "C"] as const;
