@@ -133,7 +133,8 @@ export default async function TeamStatsPage({ params, searchParams }: PageProps)
       {canRecord && !isArchivedStatsTab(tab) ? (
         <section className="tp-section">
           <h2>メニューを作って数える</h2>
-          <DrillCreateForm teamSlug={teamSlug} today={today} tab={tab} />
+          {/* タブを替えたら名前の欄を空にする(2026-12-21 から。前のタブの名前のまま、別の種類のメニューを作らないように) */}
+          <DrillCreateForm key={tab} teamSlug={teamSlug} today={today} tab={tab} />
         </section>
       ) : null}
 
