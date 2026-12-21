@@ -97,13 +97,14 @@ export function normalizeDrillName(value: unknown): string | null {
  * メニューの名前の後ろに付ける枠(A=スタメン、B=それ以外で AB は一緒に動く、C は別行動)。
  * 2026-12-19 から、松葉の依頼。メニュー名が「サーブ練」「ディグ練」ばかりで単調で、
  * 同じ日の AB と C のメニューを見分けられないため、名前の後ろに「 AB」「 C」を付けるボタンを足した。
+ * 2026-12-21 から、松葉の依頼で6つに広げた(A・B・C・AB・BC・ABC)。AC の組み合わせは使わないので入れない。
  */
-export const DRILL_NAME_SLOTS = ["AB", "C"] as const;
+export const DRILL_NAME_SLOTS = ["A", "B", "C", "AB", "BC", "ABC"] as const;
 export type DrillNameSlot = (typeof DRILL_NAME_SLOTS)[number];
 
-const DRILL_NAME_SLOT_PATTERN = /(?:^|\s+)(AB|C)$/;
+const DRILL_NAME_SLOT_PATTERN = /(?:^|\s+)(ABC|AB|BC|A|B|C)$/;
 
-/** 名前を、枠より前(base)と末尾の枠(slot)に分ける。枠は空白のあとの「AB」「C」だけ(「サーブ練C」は枠と見ない)。 */
+/** 名前を、枠より前(base)と末尾の枠(slot)に分ける。枠は空白のあとの DRILL_NAME_SLOTS だけ(「サーブ練C」「サーブ練 AC」は枠と見ない)。 */
 export function splitDrillNameSlot(name: string): { base: string; slot: DrillNameSlot | null } {
   const trimmed = name.trim();
   const match = DRILL_NAME_SLOT_PATTERN.exec(trimmed);

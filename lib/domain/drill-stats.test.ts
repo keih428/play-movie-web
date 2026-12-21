@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canRecordDrillStats,
+  DRILL_NAME_SLOTS,
   drillKindOfTab,
   emptyGradeCounts,
   getErrorRate,
@@ -54,6 +55,18 @@ describe("マネージャーの集計", () => {
     expect(withDrillNameSlot("AB", "C")).toBe("C");
     // 空白なしでくっついた文字は枠と見ない
     expect(withDrillNameSlot("サーブ練C", "AB")).toBe("サーブ練C AB");
+  });
+
+  it("枠は A・B・C・AB・BC・ABC の6つ。どれからどれにも付け替えられ、AC は枠と見ない", () => {
+    expect(DRILL_NAME_SLOTS).toEqual(["A", "B", "C", "AB", "BC", "ABC"]);
+    for (const from of DRILL_NAME_SLOTS) {
+      for (const to of DRILL_NAME_SLOTS) {
+        expect(withDrillNameSlot(`サーブ練 ${from}`, to)).toBe(`サーブ練 ${to}`);
+      }
+    }
+    expect(splitDrillNameSlot("ゲーム ABC")).toEqual({ base: "ゲーム", slot: "ABC" });
+    expect(splitDrillNameSlot("ゲーム BC")).toEqual({ base: "ゲーム", slot: "BC" });
+    expect(withDrillNameSlot("サーブ練 AC", "A")).toBe("サーブ練 AC A");
   });
 
   it("枠を付けても、名前の長さの上限を超えない(前を削って枠は残す)", () => {
