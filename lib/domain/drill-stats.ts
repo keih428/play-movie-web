@@ -113,16 +113,21 @@ export function splitDrillNameSlot(name: string): { base: string; slot: DrillNam
   return { base: trimmed.slice(0, match.index).trim(), slot: match[1] as DrillNameSlot };
 }
 
-/** base と枠をつなぐ。DRILL_NAME_MAX を超えるときは base を削る(枠は必ず残す)。 */
+/** 長さ(UTF-16 の数。サーバーの normalizeDrillName と同じ数え方)で切る。絵文字を半分に割らない。 */
+function sliceDrillName(text: string, length: number): string {
+  return text.slice(0, length).replace(/[\uD800-\uDBFF]$/, "");
+}
+
+/** base と枠をつなぐ。DRILL_NAME_MAX を超えるときは base の終わりを削る(枠は必ず残す)。 */
 function joinDrillNameSlot(base: string, slot: DrillNameSlot | null): string {
   if (!slot) {
-    return base.slice(0, DRILL_NAME_MAX);
+    return sliceDrillName(base, DRILL_NAME_MAX);
   }
   if (!base) {
     return slot;
   }
   const room = DRILL_NAME_MAX - slot.length - 1;
-  return `${base.slice(0, room).trimEnd()} ${slot}`;
+  return `${sliceDrillName(base, room).trimEnd()} ${slot}`;
 }
 
 /** 枠のボタン:名前の末尾の枠を付け替える(重ねない)。名前が空なら枠だけ。 */

@@ -62,6 +62,18 @@ describe("マネージャーの集計", () => {
     expect(withDrillNameSlot(long, "AB").length).toBe(40);
     expect(withDrillNameSlot(`${"あ".repeat(37)} AB`, "C")).toBe(`${"あ".repeat(37)} C`);
     expect(normalizeDrillName(withDrillNameSlot(long, "C"))).not.toBeNull();
+    // 上限ちょうどの名前で、枠を付け替えて長さが変わるとき
+    expect(withDrillNameSlot(`${"あ".repeat(38)} C`, "AB")).toBe(`${"あ".repeat(37)} AB`);
+    // 絵文字を半分に割らない
+    const emoji = withDrillNameSlot("😀".repeat(20), "AB");
+    expect(emoji).toBe(`${"😀".repeat(18)} AB`);
+    expect(normalizeDrillName(emoji)).not.toBeNull();
+  });
+
+  it("空白だけの名前や全角の空白も扱う", () => {
+    expect(withDrillNameSlot("   ", "AB")).toBe("AB");
+    expect(withDrillNameSlot("サーブ練\u3000AB", "C")).toBe("サーブ練 C");
+    expect(withDrillNameBase("サーブ練 AB", "  ")).toBe("AB");
   });
 
   it("名前の候補のボタンは、いま付いている枠を残して名前を入れ替える", () => {
