@@ -91,7 +91,7 @@ export function DrillCreateForm({ teamSlug, today, tab }: DrillCreateFormProps) 
           </button>
         ))}
       </div>
-      {/* 2026-12-19、システム担当の依頼:メニュー名が単調で AB と C を見分けられないため、
+      {/* 2026-12-19 から。メニュー名が単調で AB と C を見分けられないため、
           名前の後ろに枠を付けるボタンを足した。すでに付いていれば付け替える(withDrillNameSlot)。 */}
       <div className="tp-chips tp-drill-slots" role="group" aria-label="枠">
         <span className="tp-label" aria-hidden="true">
