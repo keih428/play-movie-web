@@ -371,6 +371,12 @@ Vercel の Project Settings > Environment Variables に以下を設定する。
   * チーム戦(決定率)とセッター戦(決定本数)を下の帯に出す。ペナルティは前衛だけ。「何周目」の表示は 2026-11-07 にやめた(主将の依頼)。
   * 月の順位(`rankSpikers`・`rankSetters`):スパイカーは位置ごと(OH・OP はレベル別)、規定打数は月20打。セッターは位置ごとの決定/打数と合計の決定率。
 
+### ホーム画面から開いたときの起動画面(2026-12-19 から)
+iPhone・iPad でホーム画面から開くと、イチョウの印と「UTVB」の画面を出す(`lib/domain/splash-screens.ts`)。
+
+* 新しい iPhone・iPad が出たら `SPLASH_DEVICES` に足す
+* 配色はホーム画面に追加したときのまま。見た目を変えたら `SPLASH_VERSION` を上げ、部員に追加し直してもらう
+
 ### 環境変数
 | 名前 | 中身 |
 |---|---|
