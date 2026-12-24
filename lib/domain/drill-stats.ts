@@ -94,6 +94,54 @@ export function normalizeDrillName(value: unknown): string | null {
 }
 
 /**
+ * メニューの名前の後ろに付ける枠(A=スタメン、B=それ以外で AB は一緒に動く、C は別行動)。
+ * 2026-12-19 から、PL の依頼。メニュー名が「サーブ練」「ディグ練」ばかりで単調で、
+ * 同じ日の AB と C のメニューを見分けられないため、名前の後ろに「 AB」「 C」を付けるボタンを足した。
+ * 2026-12-21 に6つに広げた(A・B・C・AB・BC・ABC)。AC の組み合わせは使わないので入れない。
+ */
+export const DRILL_NAME_SLOTS = ["A", "B", "C", "AB", "BC", "ABC"] as const;
+export type DrillNameSlot = (typeof DRILL_NAME_SLOTS)[number];
+
+const DRILL_NAME_SLOT_PATTERN = /(?:^|\s+)(ABC|AB|BC|A|B|C)$/;
+
+/** 名前を、枠より前(base)と末尾の枠(slot)に分ける。枠は空白のあとの DRILL_NAME_SLOTS だけ(「サーブ練C」「サーブ練 AC」は枠と見ない)。 */
+export function splitDrillNameSlot(name: string): { base: string; slot: DrillNameSlot | null } {
+  const trimmed = name.trim();
+  const match = DRILL_NAME_SLOT_PATTERN.exec(trimmed);
+  if (!match) {
+    return { base: trimmed, slot: null };
+  }
+  return { base: trimmed.slice(0, match.index).trim(), slot: match[1] as DrillNameSlot };
+}
+
+/** 長さ(UTF-16 の数。サーバーの normalizeDrillName と同じ数え方)で切る。絵文字を半分に割らない。 */
+function sliceDrillName(text: string, length: number): string {
+  return text.slice(0, length).replace(/[\uD800-\uDBFF]$/, "");
+}
+
+/** base と枠をつなぐ。DRILL_NAME_MAX を超えるときは base の終わりを削る(枠は必ず残す)。 */
+function joinDrillNameSlot(base: string, slot: DrillNameSlot | null): string {
+  if (!slot) {
+    return sliceDrillName(base, DRILL_NAME_MAX);
+  }
+  if (!base) {
+    return slot;
+  }
+  const room = DRILL_NAME_MAX - slot.length - 1;
+  return `${sliceDrillName(base, room).trimEnd()} ${slot}`;
+}
+
+/** 枠のボタン:名前の末尾の枠を付け替える(重ねない)。名前が空なら枠だけ。 */
+export function withDrillNameSlot(name: string, slot: DrillNameSlot): string {
+  return joinDrillNameSlot(splitDrillNameSlot(name).base, slot);
+}
+
+/** 名前の候補のボタン:名前を候補に入れ替え、いま付いている枠は残す(「ゲーム AB」で「サーブ練」→「サーブ練 AB」)。 */
+export function withDrillNameBase(name: string, base: string): string {
+  return joinDrillNameSlot(base.trim(), splitDrillNameSlot(name).slot);
+}
+
+/**
  * 集計を付けられる人:スタッフ(ポジションのない人)全員と、システム担当。見るのは全員。
  * (2026-11-01 にトレーニング担当を外した。2026-11-08 にマネージャー・アナリストの肩書からスタッフ全員に広げた)
  */

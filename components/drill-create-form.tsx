@@ -2,7 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { DRILL_NAME_MAX, drillKindOfTab, type Drill, type StatsTab } from "@/lib/domain/drill-stats";
+import {
+  DRILL_NAME_MAX,
+  DRILL_NAME_SLOTS,
+  drillKindOfTab,
+  withDrillNameBase,
+  withDrillNameSlot,
+  type Drill,
+  type StatsTab,
+} from "@/lib/domain/drill-stats";
 import { buildTeamApiPath, buildTeamStatsPath } from "@/lib/domain/team";
 
 type DrillCreateFormProps = {
@@ -12,7 +20,7 @@ type DrillCreateFormProps = {
   tab: StatsTab;
 };
 
-// よく使うメニューの名前(タブごと。押すと名前の欄に入る)。
+// よく使うメニューの名前(タブごと。押すと名前の欄に入る。後ろに付いている枠(A・B・C・AB・BC・ABC)は残す)。
 const NAME_SUGGESTIONS: Record<StatsTab, string[]> = {
   serve: ["サーブ練", "サーブレシーブ", "ゲーム"],
   dig: ["ディグ練", "スパレシ", "ゲーム"],
@@ -24,8 +32,17 @@ const NAME_SUGGESTIONS: Record<StatsTab, string[]> = {
 /** 集計するメニューを作る(スタッフ)。作ったら、そのメニューの数える画面へ移る。 */
 export function DrillCreateForm({ teamSlug, today, tab }: DrillCreateFormProps) {
   const router = useRouter();
+  // 見本は枠つき(例:サーブ練 AB)。枠を付けてほしいことが分かるように(2026-12-19 から)。
+  const placeholder = `例:${withDrillNameSlot(NAME_SUGGESTIONS[tab][0], "AB")}`;
   const [date, setDate] = useState(today);
   const [name, setName] = useState("");
+  // タブを替えたら名前だけ空にする(2026-12-21 から。前のタブの名前のまま、別の種類のメニューを作らないように)。
+  // 日付は残す(過去の日の分をタブをまたいで入れるときに、今日に戻らないように)。
+  const [nameTab, setNameTab] = useState(tab);
+  if (nameTab !== tab) {
+    setNameTab(tab);
+    setName("");
+  }
   const kind = drillKindOfTab(tab);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -63,7 +80,7 @@ export function DrillCreateForm({ teamSlug, today, tab }: DrillCreateFormProps) 
           <input
             id="drill-name"
             maxLength={DRILL_NAME_MAX}
-            placeholder={`例:${NAME_SUGGESTIONS[tab][0]}`}
+            placeholder={placeholder}
             value={name}
             onChange={(event) => setName(event.target.value)}
           />
@@ -71,8 +88,29 @@ export function DrillCreateForm({ teamSlug, today, tab }: DrillCreateFormProps) 
       </div>
       <div className="tp-chips">
         {NAME_SUGGESTIONS[tab].map((suggestion) => (
-          <button key={suggestion} type="button" className="tp-chip-button" onClick={() => setName(suggestion)}>
+          <button
+            key={suggestion}
+            type="button"
+            className="tp-chip-button"
+            onClick={() => setName((current) => withDrillNameBase(current, suggestion))}
+          >
             {suggestion}
+          </button>
+        ))}
+      </div>
+      {/* 名前の後ろに枠を付けるボタン。すでに付いていれば付け替える(withDrillNameSlot。決まりは DRILL_NAME_SLOTS)。 */}
+      <div className="tp-chips tp-drill-slots" role="group" aria-label="枠">
+        <span className="tp-label" aria-hidden="true">
+          枠
+        </span>
+        {DRILL_NAME_SLOTS.map((slot) => (
+          <button
+            key={slot}
+            type="button"
+            className="tp-chip-button"
+            onClick={() => setName((current) => withDrillNameSlot(current, slot))}
+          >
+            {slot}
           </button>
         ))}
       </div>
