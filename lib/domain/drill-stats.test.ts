@@ -2,11 +2,15 @@ import { describe, expect, it } from "vitest";
 import {
   canRecordDrillStats,
   DRILL_NAME_SLOTS,
+  drillKindOfSpikeForm,
   drillKindOfTab,
   emptyGradeCounts,
   getErrorRate,
   getGoodRate,
   normalizeDrillName,
+  isDrillKind,
+  parseSpikeForm,
+  statsListQuery,
   parseStatsTab,
   splitDrillNameSlot,
   tableDrillCounts,
@@ -131,5 +135,21 @@ describe("集計のタブ", () => {
     expect(drillKindOfTab("spike")).toBe("spike");
     expect(drillKindOfTab("serving")).toBe("serving");
     expect(drillKindOfTab("serve")).toBe("serve_dig");
+  });
+
+  it("スパイクの数え方は、何もなければ効果率。前の形(チーム戦)も選べる", () => {
+    expect(parseSpikeForm(undefined)).toBe("efficiency");
+    expect(parseSpikeForm("team")).toBe("team");
+    expect(drillKindOfSpikeForm("efficiency")).toBe("spike_efficiency");
+    expect(drillKindOfSpikeForm("team")).toBe("spike");
+    expect(isDrillKind("spike_efficiency")).toBe(true);
+  });
+
+  it("メニューの画面から、同じ一覧へ戻る", () => {
+    expect(statsListQuery("spike", null)).toBe("tab=spike&form=team");
+    expect(statsListQuery("spike_efficiency", null)).toBe("tab=spike&form=efficiency");
+    expect(statsListQuery("serve_dig", "dig")).toBe("tab=dig");
+    expect(statsListQuery("serve_dig", null)).toBe("tab=serve");
+    expect(statsListQuery("reception", null)).toBe("tab=reception");
   });
 });

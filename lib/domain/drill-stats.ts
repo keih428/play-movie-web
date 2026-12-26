@@ -38,12 +38,14 @@ export const DRILL_NAME_MAX = 40;
 
 // メニューの種類(2026-11-06 から)。サーブ・ディグを評価ごとに数えるか、スパイクの決定と打数を数えるか。
 // serving はサーブ効果率(2026-11-10 から。lib/domain/serve-stats.ts)。
-export const DRILL_KINDS = ["serve_dig", "spike", "reception", "serving"] as const;
+// spike_efficiency はスパイクの「10本」(2026-12-27 から。lib/domain/spike-efficiency-stats.ts)。
+export const DRILL_KINDS = ["serve_dig", "spike", "spike_efficiency", "reception", "serving"] as const;
 export type DrillKind = (typeof DRILL_KINDS)[number];
 
 export const DRILL_KIND_LABELS: Record<DrillKind, string> = {
   serve_dig: "サーブ・ディグ",
-  spike: "スパイク",
+  spike: "スパイク(チーム戦)",
+  spike_efficiency: "スパイク効果率",
   reception: "レセプション",
   serving: "サーブ",
 };
@@ -213,4 +215,32 @@ export function parseStatsTab(tab: unknown, skill?: unknown): StatsTab {
 /** タブで作るメニューの種類(サーブ・ディグは同じメニューで両方数えられる)。 */
 export function drillKindOfTab(tab: StatsTab): DrillKind {
   return tab === "spike" || tab === "reception" || tab === "serving" ? tab : "serve_dig";
+}
+
+// ---------- スパイクの数え方(2026-12-27 から) ----------
+// 練習の形が変わったので効果率を足した。前の形(チーム戦)に戻すこともあるので外さず、
+// スパイクのタブの中で切り替える(?form=)。何もなければ効果率。
+
+export const SPIKE_FORMS = ["efficiency", "team"] as const;
+export type SpikeForm = (typeof SPIKE_FORMS)[number];
+
+export const SPIKE_FORM_LABELS: Record<SpikeForm, string> = {
+  efficiency: "効果率",
+  team: "チーム戦",
+};
+
+export function parseSpikeForm(value: unknown): SpikeForm {
+  return value === "team" ? "team" : "efficiency";
+}
+
+export function drillKindOfSpikeForm(form: SpikeForm): DrillKind {
+  return form === "team" ? "spike" : "spike_efficiency";
+}
+
+/** そのメニューが並ぶ一覧の ? 以降(メニューの画面から戻る先)。旧サーブ・ディグは、数えていたスキルのタブへ。 */
+export function statsListQuery(kind: DrillKind, skill: DrillSkill | null): string {
+  if (kind === "spike" || kind === "spike_efficiency") {
+    return `tab=spike&form=${kind === "spike" ? "team" : "efficiency"}`;
+  }
+  return `tab=${kind === "serve_dig" ? (skill ?? "serve") : kind}`;
 }
