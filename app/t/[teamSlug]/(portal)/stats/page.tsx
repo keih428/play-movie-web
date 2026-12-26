@@ -3,23 +3,29 @@ import { notFound } from "next/navigation";
 import { DrillCreateForm } from "@/components/drill-create-form";
 import { ReceptionRankings } from "@/components/reception-rankings";
 import { ServeRankings } from "@/components/serve-rankings";
+import { SpikeEfficiencyRankings } from "@/components/spike-efficiency-rankings";
 import { SpikeRankings } from "@/components/spike-rankings";
 import {
   DRILL_GRADES,
   DRILL_GRADE_LABELS,
   DRILL_SKILL_LABELS,
+  SPIKE_FORMS,
+  SPIKE_FORM_LABELS,
   STATS_TAB_LABELS,
   VISIBLE_STATS_TABS,
   canRecordDrillStats,
+  drillKindOfSpikeForm,
   drillKindOfTab,
   emptyGradeCounts,
   getErrorRate,
   getGoodRate,
   isArchivedStatsTab,
+  parseSpikeForm,
   parseStatsTab,
   tableDrillCounts,
   totalOf,
   type Drill,
+  type SpikeForm,
   type StatsTab,
 } from "@/lib/domain/drill-stats";
 import { formatNoteDate } from "@/lib/domain/notes";
@@ -30,6 +36,7 @@ import { listMembers } from "@/lib/server/portal-member-store";
 import { requireMember } from "@/lib/server/portal-session";
 import { sumReceptionCounts } from "@/lib/server/portal-reception-stat-store";
 import { sumServeCounts } from "@/lib/server/portal-serve-stat-store";
+import { sumSpikeEfficiencyCounts } from "@/lib/server/portal-spike-efficiency-stat-store";
 import { sumSpikeCounts } from "@/lib/server/portal-spike-stat-store";
 import { getTodayInJapan } from "@/lib/server/portal-training-store";
 
@@ -43,6 +50,7 @@ type PageProps = {
     span?: string;
     month?: string;
     group?: string;
+    form?: string;
   }>;
 };
 
@@ -69,10 +77,13 @@ export default async function TeamStatsPage({ params, searchParams }: PageProps)
     span: requestedSpan,
     month: requestedMonth,
     group: requestedGroup,
+    form: requestedForm,
   } = await searchParams;
   const tab = parseStatsTab(requestedTab, requestedSkill);
   const skill = tab === "dig" ? "dig" : "serve";
-  const kind = drillKindOfTab(tab);
+  // スパイクの数え方(2026-12-27 から。?form=efficiency|team)。
+  const spikeForm = parseSpikeForm(requestedForm);
+  const kind = tab === "spike" ? drillKindOfSpikeForm(spikeForm) : drillKindOfTab(tab);
   const span: "month" | "all" = requestedSpan === "all" ? "all" : "month";
   const from = span === "all" ? "2000-01-01" : `${today.slice(0, 7)}-01`;
 
@@ -80,12 +91,15 @@ export default async function TeamStatsPage({ params, searchParams }: PageProps)
   const spikeMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(requestedMonth ?? "") ? requestedMonth! : today.slice(0, 7);
   const spikeGroup = requestedGroup === "AB" || requestedGroup === "C" ? requestedGroup : "all";
 
-  const [members, allDrills, totals, sums, spikeCounts, receptionCounts, serveCounts] = await Promise.all([
+  const [members, allDrills, totals, sums, spikeCounts, efficiencyCounts, receptionCounts, serveCounts] = await Promise.all([
     listMembers(teamSlug),
     listDrills(teamSlug),
     countDrillTotals(teamSlug),
     tab === "serve" || tab === "dig" ? sumDrillCounts(teamSlug, from) : Promise.resolve([]),
-    tab === "spike" ? sumSpikeCounts(teamSlug, `${spikeMonth}-01`, `${spikeMonth}-31`) : Promise.resolve([]),
+    kind === "spike" ? sumSpikeCounts(teamSlug, `${spikeMonth}-01`, `${spikeMonth}-31`) : Promise.resolve([]),
+    kind === "spike_efficiency"
+      ? sumSpikeEfficiencyCounts(teamSlug, `${spikeMonth}-01`, `${spikeMonth}-31`)
+      : Promise.resolve([]),
     tab === "reception" ? sumReceptionCounts(teamSlug, `${spikeMonth}-01`, `${spikeMonth}-31`) : Promise.resolve([]),
     tab === "serving" ? sumServeCounts(teamSlug, `${spikeMonth}-01`, `${spikeMonth}-31`) : Promise.resolve([]),
   ]);
@@ -101,6 +115,7 @@ export default async function TeamStatsPage({ params, searchParams }: PageProps)
     byDate.set(drill.practiceDate, [...(byDate.get(drill.practiceDate) ?? []), drill]);
   }
   const tabHref = (next: StatsTab) => `${basePath}?tab=${next}`;
+  const spikeHref = (form: SpikeForm) => `${tabHref("spike")}&form=${form}`;
   const spanHref = (nextSpan: "month" | "all") => `${tabHref(tab)}${nextSpan === "all" ? "&span=all" : ""}#total`;
   // メニューを開くと、このタブのスキルで数えはじめる。
   const drillHref = (drill: Drill) =>
@@ -112,13 +127,15 @@ export default async function TeamStatsPage({ params, searchParams }: PageProps)
       <header className="tp-hero">
         <h1>練習の集計</h1>
         <p className="tp-small tp-muted">
-          {tab === "spike"
-            ? "スタッフが、練習のメニューごとに、スパイクの決定と打数をトスを上げたセッターごとに数えます。"
-            : tab === "reception"
-              ? "スタッフが、練習のメニューごとに、レセプションがABパスかどうかを数えます。"
-              : tab === "serving"
-                ? "スタッフが、練習のメニューごとに、サーブのエース・効果・入った・ミスを数えます。打つのはリベロ以外のプレイヤーです。"
-                : `アーカイブ:${STATS_TAB_LABELS[tab]}の集計はいまは取っていません。これまでの記録を見られます。`}
+          {kind === "spike_efficiency"
+            ? "スタッフが、練習のメニューごとに、スパイクの決定・拾われた・ミスを数えます。"
+            : tab === "spike"
+              ? "スタッフが、練習のメニューごとに、スパイクの決定と打数をトスを上げたセッターごとに数えます。"
+              : tab === "reception"
+                ? "スタッフが、練習のメニューごとに、レセプションがABパスかどうかを数えます。"
+                : tab === "serving"
+                  ? "スタッフが、練習のメニューごとに、サーブのエース・効果・入った・ミスを数えます。打つのはリベロ以外のプレイヤーです。"
+                  : `アーカイブ:${STATS_TAB_LABELS[tab]}の集計はいまは取っていません。これまでの記録を見られます。`}
         </p>
       </header>
 
@@ -130,10 +147,20 @@ export default async function TeamStatsPage({ params, searchParams }: PageProps)
         ))}
       </nav>
 
+      {tab === "spike" ? (
+        <nav className="tp-seg" aria-label="スパイクの数え方">
+          {SPIKE_FORMS.map((form) => (
+            <Link key={form} href={spikeHref(form)} aria-current={form === spikeForm ? "true" : undefined}>
+              {SPIKE_FORM_LABELS[form]}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
+
       {canRecord && !isArchivedStatsTab(tab) ? (
         <section className="tp-section">
           <h2>メニューを作って数える</h2>
-          <DrillCreateForm teamSlug={teamSlug} today={today} tab={tab} />
+          <DrillCreateForm teamSlug={teamSlug} today={today} tab={tab} spikeForm={spikeForm} />
         </section>
       ) : null}
 
@@ -160,7 +187,7 @@ export default async function TeamStatsPage({ params, searchParams }: PageProps)
         ))}
       </section>
 
-      {tab === "spike" ? (
+      {kind === "spike" ? (
         <section className="tp-section">
           <h2>サーブのレベル</h2>
           <p className="tp-small tp-muted">
@@ -192,11 +219,21 @@ export default async function TeamStatsPage({ params, searchParams }: PageProps)
             members={members.map(({ id, displayName, slot }) => ({ id, displayName, group: toTrainingGroup(slot) }))}
           />
         </section>
+      ) : kind === "spike_efficiency" ? (
+        <section className="tp-section" id="spike">
+          <h2>月の順位</h2>
+          <SpikeEfficiencyRankings
+            basePath={spikeHref("efficiency")}
+            month={spikeMonth}
+            counts={efficiencyCounts}
+            members={members.map(({ id, displayName }) => ({ id, displayName }))}
+          />
+        </section>
       ) : tab === "spike" ? (
         <section className="tp-section" id="spike">
           <h2>月の順位</h2>
           <SpikeRankings
-            basePath={tabHref("spike")}
+            basePath={spikeHref("team")}
             month={spikeMonth}
             group={spikeGroup}
             counts={spikeCounts}

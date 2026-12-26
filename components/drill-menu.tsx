@@ -8,15 +8,15 @@ import { buildTeamApiPath, buildTeamStatsPath } from "@/lib/domain/team";
 type DrillMenuProps = {
   teamSlug: string;
   drillId: string;
-  // 消したあとに戻る、一覧のタブ。
-  backTab: string;
+  // 消したあとに戻る、一覧の ? 以降(statsListQuery)。
+  backQuery: string;
 };
 
 /**
  * 集計ページの見出しの右上の「⋯」。「このメニューを消す」はここに入れる
  * (2026-11-06 から。記録の画面に出したままだと、押しまちがえやすかった)。
  */
-export function DrillMenu({ teamSlug, drillId, backTab }: DrillMenuProps) {
+export function DrillMenu({ teamSlug, drillId, backQuery }: DrillMenuProps) {
   const router = useRouter();
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
@@ -34,7 +34,7 @@ export function DrillMenu({ teamSlug, drillId, backTab }: DrillMenuProps) {
       method: "DELETE",
     });
     if (response.ok) {
-      router.push(`${buildTeamStatsPath(teamSlug)}?tab=${backTab}`);
+      router.push(`${buildTeamStatsPath(teamSlug)}?${backQuery}`);
       router.refresh();
     } else {
       setDeleting(false);

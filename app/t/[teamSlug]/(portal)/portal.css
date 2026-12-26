@@ -5209,6 +5209,60 @@ body:has(.tp-spike) .tp-hero-compact .tp-link {
   grid-template-columns: 4.6em repeat(6, minmax(0, 1fr));
 }
 
+/* スパイク効果率(2026-12-27 から):名前 + 打数 + 決定・拾われた・ミス */
+.tp-efficiency-row {
+  grid-template-columns: 5em 2.8em repeat(3, minmax(0, 1fr));
+}
+
+.tp-efficiency-count {
+  display: grid;
+  justify-items: center;
+  padding: 4px 0;
+  border-radius: 8px;
+  font-family: var(--tp-num);
+  line-height: 1.1;
+}
+
+.tp-efficiency-count b {
+  font-size: 20px;
+}
+
+.tp-efficiency-count small {
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.tp-efficiency-done {
+  background: var(--tp-accent);
+  color: var(--tp-surface);
+}
+
+/* 送れなかった知らせは、押している手元の帯の中に出す */
+.tp-efficiency-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.tp-efficiency-error button {
+  flex: none;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-weight: 700;
+}
+
+/* 知らせが出ている間は帯が高くなるので、最後の行が隠れないように余白を足す(スパイク効果率だけ) */
+.tp-spike.tp-efficiency-alerting {
+  padding-bottom: calc(210px + env(safe-area-inset-bottom, 0px));
+}
+
 /* 数える画面の「入力|結果」(2026-11-10 から。サーブ効果率・スパイク) */
 .tp-counter-views {
   display: grid;
