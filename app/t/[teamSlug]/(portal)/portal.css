@@ -5239,8 +5239,28 @@ body:has(.tp-spike) .tp-hero-compact .tp-link {
 
 /* 送れなかった知らせは、押している手元の帯の中に出す */
 .tp-efficiency-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   grid-column: 1 / -1;
   margin: 0;
+}
+
+.tp-efficiency-error button {
+  flex: none;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font-weight: 700;
+}
+
+/* 知らせが出ている間は帯が高くなるので、最後の行が隠れないように余白を足す(スパイク効果率だけ) */
+.tp-spike.tp-efficiency-alerting {
+  padding-bottom: calc(210px + env(safe-area-inset-bottom, 0px));
 }
 
 /* 数える画面の「入力|結果」(2026-11-10 から。サーブ効果率・スパイク) */

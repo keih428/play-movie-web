@@ -38,7 +38,7 @@ export const DRILL_NAME_MAX = 40;
 
 // メニューの種類(2026-11-06 から)。サーブ・ディグを評価ごとに数えるか、スパイクの決定と打数を数えるか。
 // serving はサーブ効果率(2026-11-10 から。lib/domain/serve-stats.ts)。
-// spike_efficiency はスパイクの「10本」(2026-12-27 から。lib/domain/spike-efficiency-stats.ts)。
+// spike_efficiency はスパイク効果率(2026-12-27 から。lib/domain/spike-efficiency-stats.ts)。
 export const DRILL_KINDS = ["serve_dig", "spike", "spike_efficiency", "reception", "serving"] as const;
 export type DrillKind = (typeof DRILL_KINDS)[number];
 

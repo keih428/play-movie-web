@@ -39,6 +39,12 @@ describe("isSpikeSetDone", () => {
     expect(isSpikeSetDone("MB", 10)).toBe(false);
     expect(isSpikeSetDone("OH", 0)).toBe(false);
   });
+
+  it("手で足したセッター・リベロは10本ごと", () => {
+    expect(isSpikeSetDone("S", 10)).toBe(true);
+    expect(isSpikeSetDone("Li", 10)).toBe(true);
+    expect(isSpikeSetDone("Li", 18)).toBe(false);
+  });
 });
 
 describe("rankSpikeEfficiency", () => {

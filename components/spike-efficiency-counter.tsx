@@ -43,13 +43,17 @@ type SpikeEfficiencyCounterProps = {
 // undoOf:「戻す」で送る分が、どの1本を取り消すか。
 type Tap = { id: number; memberId: string; result: SpikeEfficiencyResult; delta: 1 | -1; undoOf?: Tap };
 
+// 送れなかった1本と、サーバーが返した理由(つながらなかったときは空)。
+type Unsent = { tap: Tap; reason: string };
+
 type Tallies = Record<string, SpikeEfficiencyTally>;
 
 // 何ミリ秒ごとに、ほかの人が数えた分を取りにいくか(ほかの集計と同じ)。
 const POLL_MS = 2000;
 // 選手ごとに1本ずつ順番に送るので、返事が来ないまま次が止まらないように、ここであきらめる。
 const SEND_TIMEOUT_MS = 10_000;
-const SEND_FAILED = "送れませんでした。本数を確かめてから、もう一度押してください。";
+// 送れなかった知らせに並べる数。これより多ければ「ほか○本」にまとめる(押すマスが隠れないように)。
+const UNSENT_SHOWN = 3;
 
 const BUTTON_CLASS: Record<SpikeEfficiencyResult, string> = {
   kill: "tp-spike-kill",
@@ -66,6 +70,8 @@ const toTallies = (counts: SpikeEfficiencyCount[]): Tallies =>
  * - 打ち終わりの本数(サイド10本・ミドル18本)ちょうどのとき「済」を出す。目安で、続けて数えられる
  * - 押した分は、選手ごとに1本ずつ順番に送る。送れなかった分は数にも「戻す」にも残さず、サーバーの数を取り直す
  *   (すぐに「戻す」を押しても、追い越して1本多く残らないように)
+ * - 送れなかった知らせは、だれの何かを出し、「閉じる」を押すまで残す。返事だけが届かず数は入っていることもあるので、
+ *   「もう一度押して」とは書かない(二重に数えないように)
  */
 export function SpikeEfficiencyCounter({
   teamSlug,
@@ -87,7 +93,8 @@ export function SpikeEfficiencyCounter({
   const [view, setView] = useState<"input" | "result">(canRecord ? "input" : "result");
   const [history, setHistory] = useState<Tap[]>([]);
   const { minus, toggleMinus, consumeMinus } = useMinusOnce();
-  const [error, setError] = useState("");
+  const [setupError, setSetupError] = useState("");
+  const [unsent, setUnsent] = useState<Unsent[]>([]);
   const [online, setOnline] = useState(true);
   const [flash, setFlash] = useState<string | null>(null);
   const flashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -132,7 +139,10 @@ export function SpikeEfficiencyCounter({
           }
         }
         const remoteSetup = parseServeSetup(payload.setup);
-        if (remoteSetup && savingSetup.current === 0 && payload.setupSavedAt && payload.setupSavedAt !== setupSavedAt.current) {
+        // 手元より新しいときだけ使う。保存する前に頼んだ返事があとから届いても、外した人が戻って見えないように。
+        // (どちらもデータベースの時刻を toISOString() にしたものなので、文字のまま比べられる)
+        const isNewer = !!payload.setupSavedAt && (!setupSavedAt.current || payload.setupSavedAt > setupSavedAt.current);
+        if (remoteSetup && savingSetup.current === 0 && payload.setupSavedAt && isNewer) {
           setupSavedAt.current = payload.setupSavedAt;
           setSetup(remoteSetup);
         }
@@ -184,9 +194,9 @@ export function SpikeEfficiencyCounter({
         throw new Error();
       }
       setupSavedAt.current = payload.setupSavedAt;
-      setError("");
+      setSetupError("");
     } catch {
-      setError("打つ人を保存できませんでした。もう一度選んでください。");
+      setSetupError("打つ人を保存できませんでした。もう一度選んでください。");
     } finally {
       savingSetup.current -= 1;
     }
@@ -207,7 +217,7 @@ export function SpikeEfficiencyCounter({
   async function sendOne(tap: Tap) {
     // 取り消す1本が送れていなければ、サーバーにはないので、取り消しも送らない。
     const skip = tap.undoOf !== undefined && failed.current.has(tap.undoOf.id);
-    let message = "";
+    let reason = "";
     let tally: SpikeEfficiencyTally | null = null;
     if (!skip) {
       try {
@@ -223,21 +233,20 @@ export function SpikeEfficiencyCounter({
         if (response.ok && payload && SPIKE_EFFICIENCY_RESULTS.every((result) => typeof payload[result] === "number")) {
           tally = { kill: payload.kill!, dug: payload.dug!, miss: payload.miss! };
         } else {
-          message = payload?.error ?? SEND_FAILED;
+          reason = payload?.error ?? "";
         }
       } catch {
-        message = SEND_FAILED;
+        // つながらない・返事が来ない。下の「送れなかった」と同じ扱い。
       }
     }
     if (tally) {
       const next = tally;
       setSaved((previous) => ({ ...previous, [tap.memberId]: next }));
-      setError("");
     } else if (!skip) {
       failed.current.add(tap.id);
       const { undoOf } = tap;
       setHistory((previous) => (undoOf ? [...previous, undoOf] : previous.filter((entry) => entry.id !== tap.id)));
-      setError(message);
+      setUnsent((previous) => [...previous, { tap, reason }]);
       // 返事だけが届かず、数は入っていることもあるので、取り直して合わせる。
       await load(tap.memberId);
     }
@@ -324,6 +333,7 @@ export function SpikeEfficiencyCounter({
   const shown = sortByPosition(players.filter((player) => setup.teams[player.id]));
   const out = sortByPosition(players.filter((player) => !setup.teams[player.id]));
   const lastTap = history[history.length - 1];
+  const unsentText = unsent.length ? describeUnsent(unsent, nameOf) : "";
   // 結果は、打つ人から外した人も、数があれば出す。このメニューだけなので規定の打数はなし。
   const ranked = rankSpikeEfficiency(
     Object.entries(counts).map(([memberId, tally]) => ({ memberId, ...tally })),
@@ -334,7 +344,13 @@ export function SpikeEfficiencyCounter({
   const total = ranked.reduce<SpikeEfficiencyTally>(addSpikeEfficiencyTally, emptySpikeEfficiencyTally());
 
   return (
-    <div className={canRecord ? "tp-counter tp-spike tp-counter-recording" : "tp-counter tp-spike"}>
+    <div
+      className={[
+        "tp-counter tp-spike",
+        canRecord ? "tp-counter-recording" : "",
+        unsentText || setupError ? "tp-efficiency-alerting" : "",
+      ].join(" ")}
+    >
       <div className="tp-counter-top">
         <div className="tp-seg tp-counter-views" role="group" aria-label="入力・結果">
           {(["input", "result"] as const).map((entry) => (
@@ -411,10 +427,18 @@ export function SpikeEfficiencyCounter({
 
       {view === "input" ? (
         <div className="tp-counter-dock tp-spike-dock">
-          {error ? (
+          {setupError ? (
             <p className="tp-error tp-efficiency-error" role="alert">
-              {error}
+              {setupError}
             </p>
+          ) : null}
+          {unsentText ? (
+            <div className="tp-error tp-efficiency-error" role="alert">
+              <span>{unsentText}</span>
+              <button type="button" onClick={() => setUnsent([])}>
+                閉じる
+              </button>
+            </div>
           ) : null}
           {canRecord ? (
             <button type="button" className="tp-counter-undo" disabled={!lastTap} onClick={undo}>
@@ -500,6 +524,18 @@ export function SpikeEfficiencyCounter({
       ) : null}
     </div>
   );
+}
+
+/** 送れなかった知らせの文。例:「1青木の「決定」、2池田の「ミス」を送れませんでした。本数を確かめてください。」 */
+function describeUnsent(unsent: Unsent[], nameOf: (id: string) => string): string {
+  const labels = unsent.map(({ tap }) => {
+    const action = tap.undoOf ? "を戻す操作" : tap.delta === -1 ? "の −1" : "";
+    return `${nameOf(tap.memberId)}の「${SPIKE_EFFICIENCY_RESULT_LABELS[tap.result]}」${action}`;
+  });
+  const rest = labels.length - UNSENT_SHOWN;
+  const list = labels.slice(0, UNSENT_SHOWN).join("、") + (rest > 0 ? ` ほか${rest}本` : "");
+  const reason = unsent[unsent.length - 1].reason;
+  return `${list}を送れませんでした。${reason}本数を確かめてください。`;
 }
 
 function sortByPosition(players: CounterPlayer[]): CounterPlayer[] {
