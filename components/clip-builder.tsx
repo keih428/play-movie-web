@@ -5,6 +5,7 @@ import { getEffectGrade, getSkillLabel, getTeamLabel } from "@/lib/domain/displa
 import { estimateServeDelaySeconds } from "@/lib/domain/my-plays";
 import { calculateSeekSeconds, formatSeconds } from "@/lib/domain/video";
 import type { ParsedMatch, ParsedPlay, VideoSyncSettings } from "@/lib/domain/types";
+import { PlayRequest, VideoPlayerForClips } from "./video-player-for-clips";
 
 type ClipBuilderProps = {
   match?: ParsedMatch;
@@ -215,6 +216,7 @@ export function ClipBuilder({
   const [activeClipReady, setActiveClipReady] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [showPlayCodes, setShowPlayCodes] = useState(false);
+  const [playRequest, setPlayRequest] = useState<PlayRequest>();
   const canEditAttackTypeFilter = isSkillSelection(skillFilter, "A");
   const canEditBlockZoneFilter = isSkillSelection(skillFilter, "B");
 
@@ -639,7 +641,22 @@ export function ClipBuilder({
       </section>
 
       <div className="clip-workspace-layout">
-        <div className="review-primary">{children(playbackControl)}</div>
+        <div className="review-primary">
+          <VideoPlayerForClips
+            match={match}
+            settings={settings}
+            clips={clips.map(clip => {
+              return {
+                startPlay: clip.play,
+                seekSeconds: clip.seekSeconds,
+                durationSeconds: clip.durationSeconds,
+              }
+            })}
+            headerAction={playbackControl}
+            onActiveIndexChange={setActiveClipIndex}
+            playRequest={playRequest}
+          />
+        </div>
 
         <section className="panel clip-results-panel">
           <div className="panel-inner stack">
@@ -700,7 +717,13 @@ export function ClipBuilder({
                   <button
                     className="tag play-list-jump clip-play-button"
                     type="button"
-                    onClick={() => playFrom(index)}
+                    onClick={() => {
+                      playFrom(index)
+                      setPlayRequest({
+                        index: index,
+                        token: Date.now(),
+                      })
+                    }}
                   >
                     ▶ ここから
                   </button>
