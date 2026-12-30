@@ -27,6 +27,7 @@ import { getPracticeSchedule } from "@/lib/server/portal-calendar";
 import { getWeekDuties } from "@/lib/server/portal-comment-duty-store";
 import { listMembers } from "@/lib/server/portal-member-store";
 import { getMilestone, mapTeamMilestones } from "@/lib/server/portal-milestone-store";
+import { listNoteStamps } from "@/lib/server/portal-note-stamp-store";
 import { requireMember } from "@/lib/server/portal-session";
 import { getTodayInJapan } from "@/lib/server/portal-training-store";
 
@@ -80,8 +81,9 @@ export default async function TeamNotesPage({ params, searchParams }: PageProps)
   // 名前の横に出すマイルストーンも、ノートの月ごとにまとめて読む。
   const month = monthOf(today);
   const upcomingMonth = canWrite ? getUpcomingMilestoneMonth(today) : null;
-  const [comments, milestones, myMilestone, nextMilestone] = await Promise.all([
+  const [comments, stamps, milestones, myMilestone, nextMilestone] = await Promise.all([
     listComments(notes.map((note) => note.id)),
+    listNoteStamps(notes.map((note) => note.id)),
     mapTeamMilestones(teamSlug, notes.map((note) => monthOf(note.practiceDate))),
     getMilestone(current.id, month),
     upcomingMonth ? getMilestone(current.id, upcomingMonth) : null,
@@ -224,7 +226,7 @@ export default async function TeamNotesPage({ params, searchParams }: PageProps)
           <div className="tp-card tp-duty">
             <span className="tp-eyebrow">今週のコメント当番({formatNoteDate(weekStart)}〜)</span>
             <p>
-              あなたは <b>{nameOf(myDuty.targetId)}</b> さんの担当です。ノートが書かれたら Slack で知らせます。
+              あなたは <b>{nameOf(myDuty.targetId)}</b> さんの担当です。ノートが書かれたら Slack で知らせます。スタンプだけでは「コメント済み」になりません。
             </p>
             {dutyNotes.length > 0 ? (
               <ul className="tp-duty-list">
@@ -304,6 +306,7 @@ export default async function TeamNotesPage({ params, searchParams }: PageProps)
               key={note.id}
               note={note}
               comments={comments.filter((comment) => comment.noteId === note.id)}
+              stamps={stamps.filter((stamp) => stamp.noteId === note.id)}
               isMine={note.memberId === current.id}
               canDelete={canModerateNotes(current)}
               isDutyTarget={note.memberId === myDuty?.targetId}

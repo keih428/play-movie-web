@@ -5495,3 +5495,133 @@ body:has(.tp-spike) .tp-hero-compact .tp-link {
 .tp-photopicker-add {
   cursor: pointer;
 }
+
+/* ノートとコメントのスタンプ(2026-12-30 から)。本文より目立たないよう小さく出す。
+   見た目は小さくても押しやすいよう、押せる範囲は ::after で隣と重ならないところまで広げる。 */
+.tp-stamps {
+  display: grid;
+  gap: 8px;
+}
+
+.tp-stamp-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 6px;
+}
+
+.tp-stamps > .tp-stamp-row {
+  margin-top: 6px;
+}
+
+.tp-stamp,
+.tp-stamp-open {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 26px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 1.2;
+  cursor: pointer;
+  /* 続けて押したときに、iPhone が画面を拡大しないように。 */
+  touch-action: manipulation;
+}
+
+.tp-stamp::after,
+.tp-stamp-open::after {
+  position: absolute;
+  inset: -4px -3px;
+  content: "";
+}
+
+.tp-stamp {
+  padding: 1px 8px;
+  background: var(--tp-off-soft);
+  color: var(--tp-fg);
+}
+
+/* 自分が押したもの。色だけでなく、枠と太字でも分かるように。 */
+.tp-stamp[aria-pressed="true"] {
+  border-color: var(--tp-accent);
+  background: var(--tp-accent-soft);
+  color: var(--tp-accent);
+  font-weight: 700;
+}
+
+.tp-stamp-count {
+  font-family: var(--tp-num);
+  font-size: 11px;
+}
+
+.tp-stamp-open {
+  min-width: 26px;
+  padding: 1px 3px;
+  background: none;
+  color: var(--tp-muted);
+}
+
+.tp-stamp-open[aria-expanded="true"] {
+  color: var(--tp-accent);
+}
+
+/* コメントでは、印を名前の行の右端に置く(押されていないコメントの高さを増やさないため)。 */
+.tp-comments li:has(.tp-stamp-open) {
+  position: relative;
+}
+
+.tp-comments li:has(.tp-stamp-open) .tp-comment-head {
+  padding-right: 34px;
+}
+
+.tp-comments .tp-stamp-open {
+  position: absolute;
+  top: 10px;
+  right: 0;
+}
+
+.tp-comments .tp-stamp-open::after {
+  inset: -9px -6px -6px -12px;
+}
+
+.tp-comments .tp-stamps > .tp-stamp-row:not(:has(.tp-stamp)) {
+  margin-top: 0;
+}
+
+.tp-stamp-panel {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--tp-bg);
+}
+
+.tp-stamp-choice {
+  min-height: 34px;
+  padding: 2px 11px;
+  background: var(--tp-surface);
+  font-size: 12px;
+}
+
+.tp-stamp-choice[data-emoji] {
+  min-width: 44px;
+  font-size: 17px;
+}
+
+.tp-stamp-hint {
+  color: var(--tp-muted);
+  font-size: 11px;
+}
+
+.tp-stamp-names {
+  display: grid;
+  gap: 2px;
+  padding-top: 8px;
+  border-top: 1px solid var(--tp-line);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}

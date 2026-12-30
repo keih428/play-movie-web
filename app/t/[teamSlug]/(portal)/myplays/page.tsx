@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { MatchTeamSummaryView } from "@/components/match-team-summary";
 import { MyPlaysClient } from "@/components/my-plays-client";
 import { NoteComments } from "@/components/note-comments";
+import { NoteStamps } from "@/components/note-stamps";
 import { buildMatchTeamSummary } from "@/lib/domain/match-team-summary";
 import { normalizeShirtNumber } from "@/lib/domain/my-plays";
 import { buildMyStats, buildMyTrend } from "@/lib/domain/my-stats";
@@ -20,6 +21,7 @@ import {
 import { listMemberMatches } from "@/lib/server/my-plays";
 import { listMembers } from "@/lib/server/portal-member-store";
 import { getNoteByDate, listComments } from "@/lib/server/portal-note-store";
+import { listNoteStamps } from "@/lib/server/portal-note-stamp-store";
 import { requireMember } from "@/lib/server/portal-session";
 import { LinkedText } from "@/components/linked-text";
 
@@ -167,7 +169,9 @@ export default async function MyPlaysPage({ params, searchParams }: PageProps) {
     noteDate && target.position
       ? await getNoteByDate(target.id, noteDate)
       : null;
-  const noteComments = note ? await listComments([note.id]) : [];
+  const [noteComments, noteStamps] = note
+    ? await Promise.all([listComments([note.id]), listNoteStamps([note.id])])
+    : [[], []];
 
   return (
     <>
@@ -222,6 +226,8 @@ export default async function MyPlaysPage({ params, searchParams }: PageProps) {
                     <LinkedText text={note.teamMessage} />
                   </p>
                 ) : null}
+                {/* 試合を選び直すとノートも替わるので、前のノートのスタンプが残らないよう key を付ける。 */}
+                <NoteStamps key={note.id} noteId={note.id} initialStamps={noteStamps} teamSlug={teamSlug} />
               </>
             ) : (
               <p className="tp-small tp-muted">
@@ -232,6 +238,7 @@ export default async function MyPlaysPage({ params, searchParams }: PageProps) {
             <NoteComments
               compact
               initialComments={noteComments}
+              initialStamps={noteStamps}
               noteId={note?.id ?? null}
               day={{ memberId: target.id, date: noteDate }}
               teamSlug={teamSlug}

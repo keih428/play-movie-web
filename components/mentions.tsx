@@ -26,6 +26,11 @@ export function MentionProvider({
   return <MentionContext.Provider value={{ members, currentId }}>{children}</MentionContext.Provider>;
 }
 
+/** 名簿と、ログインしている人の ID。 */
+export function useMentionMembers() {
+  return useContext(MentionContext);
+}
+
 /** コメント・返信の本文。「@15林」を色付きで出す。 */
 export function MentionText({ text }: { text: string }) {
   const { members, currentId } = useContext(MentionContext);

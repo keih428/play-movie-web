@@ -6,15 +6,18 @@ import { useEffect, useRef, useState } from "react";
 import { MemberAvatar } from "@/components/member-avatar";
 import { NoteComments } from "@/components/note-comments";
 import { NoteMedia, PhotoPicker } from "@/components/note-media";
+import { NoteStampBar, useNoteStamps } from "@/components/note-stamps";
 import {
   NOTE_BODY_MAX,
   NOTE_REQUEST_MAX,
   NOTE_TEAM_MESSAGE_LABEL,
   NOTE_TEAM_MESSAGE_MAX,
   formatNoteDate,
+  isNoteWritten,
   type Note,
   type NoteComment,
 } from "@/lib/domain/notes";
+import type { NoteStamp } from "@/lib/domain/note-stamps";
 import { buildTeamApiPath, buildTeamNotesPath } from "@/lib/domain/team";
 import { JaText } from "@/components/ja-text";
 import { LinkedText } from "@/components/linked-text";
@@ -22,6 +25,8 @@ import { LinkedText } from "@/components/linked-text";
 type NoteCardProps = {
   note: Note;
   comments: NoteComment[];
+  // このノートと、そのコメントに付いたスタンプ。
+  stamps: NoteStamp[];
   // 書いた本人は、編集と削除ができる。
   isMine: boolean;
   // システム担当は、ほかの人のノートも削除できる(2026-11-01 にトレーニング担当から移した)。
@@ -44,6 +49,7 @@ const AVATAR_LIMIT = 5;
 export function NoteCard({
   note: initialNote,
   comments: initialComments,
+  stamps: initialStamps,
   isMine,
   canDelete,
   isDutyTarget = false,
@@ -56,6 +62,8 @@ export function NoteCard({
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [comments, setComments] = useState(initialComments);
+  // コメントは閉じると作り直されるので、スタンプはカードの側で持つ。
+  const stampControl = useNoteStamps(initialStamps, teamSlug);
   const [unreadLeft, setUnreadLeft] = useState(unread);
   const [menuOpen, setMenuOpen] = useState(false);
   const [mode, setMode] = useState<"view" | "edit" | "delete" | "deleted">(
@@ -100,6 +108,7 @@ export function NoteCard({
       comments.findIndex((entry) => entry.memberId === comment.memberId) ===
       index,
   );
+  const commentStampCount = stampControl.stamps.filter((stamp) => stamp.commentId !== null).length;
   const hasMenu = isMine || canDelete;
 
   function toggleComments() {
@@ -364,13 +373,14 @@ export function NoteCard({
             texts={[note.body, note.request, note.teamMessage]}
             teamSlug={teamSlug}
           />
+          {isNoteWritten(note) ? <NoteStampBar control={stampControl} noteId={note.id} /> : null}
         </>
       )}
 
       {mode === "delete" ? (
         <div className="tp-note-delete">
           <p className="tp-small">
-            このノートを削除します。付いているコメントも消えて、元に戻せません。
+            このノートを削除します。付いているコメントとスタンプも消えて、元に戻せません。
           </p>
           <div className="tp-actions">
             <button
@@ -427,6 +437,7 @@ export function NoteCard({
               {comments.length > 0
                 ? `コメント ${comments.length}件`
                 : "コメントする"}
+              {commentStampCount > 0 ? `・スタンプ ${commentStampCount}` : ""}
             </span>
             {unreadLeft > 0 ? (
               <span className="tp-unread">新着 {unreadLeft}</span>
@@ -444,6 +455,7 @@ export function NoteCard({
           noteId={note.id}
           teamSlug={teamSlug}
           onChange={setComments}
+          stampControl={stampControl}
         />
       ) : null}
     </article>

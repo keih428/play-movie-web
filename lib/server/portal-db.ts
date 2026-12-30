@@ -676,6 +676,26 @@ const MIGRATIONS: { id: string; sql: string }[] = [
     // コメント当番とノートの「まだ書いていない人」の数には入れない。
     sql: `ALTER TABLE members ADD COLUMN on_leave boolean NOT NULL DEFAULT false`,
   },
+  {
+    id: "038_note_stamps",
+    // ノートとコメントに押すスタンプ(2026-12-30 から。セッターの PL の依頼)。
+    // comment_id が NULL ならノート全体に押したもの。NULL どうしは UNIQUE で重なりと見なされないので、
+    // 「同じ人・同じスタンプは1回」の決まりを、ノート用とコメント用に分けて付ける。
+    // ノートやコメントを消すと、付いたスタンプも一緒に消える。
+    sql: `
+      CREATE TABLE note_stamps (
+        id text PRIMARY KEY,
+        note_id text NOT NULL REFERENCES notes (id) ON DELETE CASCADE,
+        comment_id text REFERENCES note_comments (id) ON DELETE CASCADE,
+        member_id text NOT NULL REFERENCES members (id),
+        stamp text NOT NULL,
+        created_at timestamptz NOT NULL DEFAULT now()
+      );
+      CREATE INDEX note_stamps_note ON note_stamps (note_id);
+      CREATE UNIQUE INDEX note_stamps_on_note ON note_stamps (note_id, member_id, stamp) WHERE comment_id IS NULL;
+      CREATE UNIQUE INDEX note_stamps_on_comment ON note_stamps (comment_id, member_id, stamp) WHERE comment_id IS NOT NULL
+    `,
+  },
 ];
 
 function getDatabaseUrl() {

@@ -4,6 +4,8 @@ import { FormEvent, useState } from "react";
 import { MemberAvatar } from "@/components/member-avatar";
 import { MentionText, MentionTextarea } from "@/components/mentions";
 import { NoteMedia, PhotoPicker } from "@/components/note-media";
+import { NoteStampBar, useNoteStamps, type NoteStampControl } from "@/components/note-stamps";
+import type { NoteStamp } from "@/lib/domain/note-stamps";
 import { NOTE_COMMENT_MAX, type NoteComment } from "@/lib/domain/notes";
 import { buildTeamApiPath } from "@/lib/domain/team";
 
@@ -16,6 +18,9 @@ type NoteCommentsProps = {
   // 一覧の中で開くとき:見出しを出さず、詰めて出す。コメントが増えたら親に知らせる。
   compact?: boolean;
   onChange?: (comments: NoteComment[]) => void;
+  // コメントに付いたスタンプ。一覧の中では、閉じても消えないよう親が持って stampControl で渡す。
+  initialStamps?: NoteStamp[];
+  stampControl?: NoteStampControl;
 };
 
 function formatDateTime(value: string) {
@@ -35,7 +40,11 @@ export function NoteComments({
   teamSlug,
   compact = false,
   onChange,
+  initialStamps = [],
+  stampControl,
 }: NoteCommentsProps) {
+  const ownStampControl = useNoteStamps(initialStamps, teamSlug);
+  const stamps = stampControl ?? ownStampControl;
   const [noteId, setNoteId] = useState(initialNoteId);
   const [comments, setComments] = useState(initialComments);
   const [body, setBody] = useState("");
@@ -103,6 +112,8 @@ export function NoteComments({
                 </p>
               ) : null}
               <NoteMedia photoIds={comment.photoIds} texts={[comment.body]} teamSlug={teamSlug} />
+              {/* 見えているコメントに必ず付くよう、ノートの ID はコメントが持っているものを使う。 */}
+              <NoteStampBar control={stamps} noteId={comment.noteId} commentId={comment.id} />
             </li>
           ))}
         </ol>

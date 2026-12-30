@@ -3,13 +3,15 @@ import { notFound } from "next/navigation";
 import { NoteComments } from "@/components/note-comments";
 import { NoteDeleteButton } from "@/components/note-delete-button";
 import { NoteMedia } from "@/components/note-media";
+import { NoteStamps } from "@/components/note-stamps";
 import { RefreshOnMount } from "@/components/refresh-on-mount";
 import { formatMilestoneMonth, monthOf } from "@/lib/domain/milestones";
-import { formatNoteDate } from "@/lib/domain/notes";
+import { formatNoteDate, isNoteWritten } from "@/lib/domain/notes";
 import { canModerateNotes, isPortalTeam } from "@/lib/domain/portal";
 import { buildTeamMilestonesPath, buildTeamNotesPath } from "@/lib/domain/team";
 import { getMilestone } from "@/lib/server/portal-milestone-store";
 import { getNote, getUnreadCounts, listComments, markNoteSeen } from "@/lib/server/portal-note-store";
+import { listNoteStamps } from "@/lib/server/portal-note-stamp-store";
 import { requireMember } from "@/lib/server/portal-session";
 import { LinkedText } from "@/components/linked-text";
 
@@ -38,8 +40,9 @@ export default async function TeamNotePage({ params }: PageProps) {
 
   const isAuthor = note.memberId === current.id;
   const noteMonth = monthOf(note.practiceDate);
-  const [comments, milestone] = await Promise.all([
+  const [comments, stamps, milestone] = await Promise.all([
     listComments([note.id]),
+    listNoteStamps([note.id]),
     getMilestone(note.memberId, noteMonth),
   ]);
   // 未読のコメントがあれば読んだことにし、開いたあとで上のメニューの新着の数を消す。
@@ -111,9 +114,10 @@ export default async function TeamNotePage({ params }: PageProps) {
           texts={[note.body, note.request, note.teamMessage]}
           teamSlug={teamSlug}
         />
+        {isNoteWritten(note) ? <NoteStamps noteId={note.id} initialStamps={stamps} teamSlug={teamSlug} /> : null}
       </article>
 
-      <NoteComments initialComments={comments} noteId={note.id} teamSlug={teamSlug} />
+      <NoteComments initialComments={comments} initialStamps={stamps} noteId={note.id} teamSlug={teamSlug} />
     </>
   );
 }
