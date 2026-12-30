@@ -5570,11 +5570,11 @@ body:has(.tp-spike) .tp-hero-compact .tp-link {
 }
 
 /* コメントでは、印を名前の行の右端に置く(押されていないコメントの高さを増やさないため)。 */
-.tp-comments li {
+.tp-comments li:has(.tp-stamp-open) {
   position: relative;
 }
 
-.tp-comments .tp-comment-head {
+.tp-comments li:has(.tp-stamp-open) .tp-comment-head {
   padding-right: 34px;
 }
 

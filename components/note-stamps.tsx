@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import { useMentionMembers } from "@/components/mentions";
 import {
@@ -24,6 +25,7 @@ export type NoteStampControl = {
  * (同時に押したほかのスタンプは戻さない)。
  */
 export function useNoteStamps(initialStamps: NoteStamp[], teamSlug: string): NoteStampControl {
+  const router = useRouter();
   const { members, currentId } = useMentionMembers();
   const [stamps, setStamps] = useState(initialStamps);
   const [error, setError] = useState<NoteStampControl["error"]>(null);
@@ -51,6 +53,8 @@ export function useNoteStamps(initialStamps: NoteStamp[], teamSlug: string): Not
         const payload = (await response.json().catch(() => ({}))) as { error?: string };
         throw new StampError(payload.error);
       }
+      // ほかの画面へ移って「戻る」と、前に読んだデータで描き直されて押す前に戻って見えるので、読み直しておく。
+      router.refresh();
     } catch (caught) {
       setStamps((previous) => applyNoteStamp(previous, stamp, !on));
       const fallback = `スタンプを${on ? "付けられ" : "外せ"}ませんでした。もう一度押してください。`;
@@ -86,6 +90,7 @@ export function NoteStampBar({ control, noteId, commentId = null }: { control: N
   const { currentId } = useMentionMembers();
   const [open, setOpen] = useState(false);
   const panelId = useId();
+  const openRef = useRef<HTMLButtonElement>(null);
   const target = { noteId, commentId };
   const groups = summarizeNoteStamps(control.stamps, target, currentId);
   const mine = new Set<string>(groups.filter((group) => group.mine).map((group) => group.key));
@@ -108,6 +113,7 @@ export function NoteStampBar({ control, noteId, commentId = null }: { control: N
           </button>
         ))}
         <button
+          ref={openRef}
           type="button"
           className="tp-stamp-open"
           aria-label={groups.length > 0 ? "スタンプを選ぶ・押した人を見る" : "スタンプを選ぶ"}
@@ -136,6 +142,8 @@ export function NoteStampBar({ control, noteId, commentId = null }: { control: N
                   onClick={() => {
                     control.press(target, stamp.key);
                     setOpen(false);
+                    // 選んだボタンは欄ごと消えるので、キーボードや読み上げの位置を印に戻す。
+                    openRef.current?.focus();
                   }}
                 >
                   {stamp.label}
@@ -143,7 +151,7 @@ export function NoteStampBar({ control, noteId, commentId = null }: { control: N
               ))}
             </div>
           ))}
-          <span className="tp-stamp-hint">Slack には通知しません</span>
+          <span className="tp-stamp-hint">Slack には知らせません</span>
           {groups.length > 0 ? (
             <div className="tp-stamp-names">
               {groups.map((group) => (
