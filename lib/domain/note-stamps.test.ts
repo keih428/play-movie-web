@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   NOTE_STAMPS,
   applyNoteStamp,
-  formatStampPeople,
   isNoteStampKey,
   summarizeNoteStamps,
   type NoteStamp,
@@ -50,32 +49,20 @@ describe("summarizeNoteStamps", () => {
     stamp("c", "fire", null, "n2"),
   ];
 
-  it("その対象の分だけを、決まった順で数える。人は重なりなしで、先に押した順", () => {
-    const summary = summarizeNoteStamps(stamps, { noteId: "n1", commentId: null }, "a");
-    expect(summary.groups.map(({ key, count, mine }) => ({ key, count, mine }))).toEqual([
-      { key: "like", count: 2, mine: true },
-      { key: "ok", count: 1, mine: false },
+  it("その対象の分だけを、決まった順で数える。名前は先に押した順", () => {
+    const groups = summarizeNoteStamps([...stamps, stamp("c", "ok")], { noteId: "n1", commentId: null }, "a");
+    expect(groups.map(({ key, count, mine, memberNames }) => ({ key, count, mine, memberNames }))).toEqual([
+      { key: "like", count: 2, mine: true, memberNames: ["名前a", "名前b"] },
+      { key: "ok", count: 2, mine: false, memberNames: ["名前b", "名前c"] },
     ]);
-    expect(summary.groups[0].memberNames).toEqual(["名前a", "名前b"]);
-    expect(summary.people).toEqual(["名前b", "名前a"]);
   });
 
   it("コメントの分は、ノート全体の分と混ざらない", () => {
-    const summary = summarizeNoteStamps(stamps, { noteId: "n1", commentId: "c1" }, "a");
-    expect(summary.groups.map((group) => group.key)).toEqual(["like"]);
-    expect(summary.people).toEqual(["名前c"]);
+    const groups = summarizeNoteStamps(stamps, { noteId: "n1", commentId: "c1" }, "a");
+    expect(groups.map(({ key, memberNames }) => ({ key, memberNames }))).toEqual([{ key: "like", memberNames: ["名前c"] }]);
   });
 
-  it("同じ表示名の別の人は、別の人として数える", () => {
-    const same = [stamp("a", "like"), { ...stamp("b", "like"), memberName: "名前a" }];
-    expect(summarizeNoteStamps(same, { noteId: "n1", commentId: null }, null).people).toHaveLength(2);
-  });
-});
-
-describe("formatStampPeople", () => {
-  it("1人なら名前だけ、2人からは「ほか」", () => {
-    expect(formatStampPeople([])).toBe("");
-    expect(formatStampPeople(["15林"])).toBe("15林");
-    expect(formatStampPeople(["15林", "7佐藤", "3田中"])).toBe("15林 ほか2人");
+  it("誰も押していなければ空", () => {
+    expect(summarizeNoteStamps(stamps, { noteId: "n3", commentId: null }, "a")).toEqual([]);
   });
 });

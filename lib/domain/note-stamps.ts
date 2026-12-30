@@ -60,15 +60,15 @@ export function applyNoteStamp(stamps: NoteStamp[], stamp: NoteStamp, on: boolea
 
 /**
  * 1つの対象(ノート全体か、コメント1件)に付いたスタンプのまとめ。押されたものだけを、決まった順に出す。
- * people は押した人(何種類押しても1回。先に押した順)。stamps は押した順に並んでいること。
+ * memberNames は先に押した順(stamps が押した順に並んでいること)。
  */
 export function summarizeNoteStamps(
   stamps: NoteStamp[],
   target: { noteId: string; commentId: string | null },
   currentId: string | null,
-): { groups: NoteStampGroup[]; people: string[] } {
+): NoteStampGroup[] {
   const own = stamps.filter((stamp) => stamp.noteId === target.noteId && stamp.commentId === target.commentId);
-  const groups = NOTE_STAMPS.flatMap((definition) => {
+  return NOTE_STAMPS.flatMap((definition) => {
     const pressed = own.filter((stamp) => stamp.key === definition.key);
     return pressed.length > 0
       ? [
@@ -81,11 +81,4 @@ export function summarizeNoteStamps(
         ]
       : [];
   });
-  const people = [...new Map(own.map((stamp) => [stamp.memberId, stamp.memberName])).values()];
-  return { groups, people };
-}
-
-/** 「15林」「15林 ほか2人」。 */
-export function formatStampPeople(people: string[]): string {
-  return people.length > 1 ? `${people[0]} ほか${people.length - 1}人` : (people[0] ?? "");
 }

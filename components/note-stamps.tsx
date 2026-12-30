@@ -5,7 +5,6 @@ import { useMentionMembers } from "@/components/mentions";
 import {
   NOTE_STAMPS,
   applyNoteStamp,
-  formatStampPeople,
   summarizeNoteStamps,
   type NoteStamp,
   type NoteStampKey,
@@ -67,18 +66,28 @@ export function useNoteStamps(initialStamps: NoteStamp[], teamSlug: string): Not
 /** サーバーが理由を返したとき。通信の失敗(ブラウザが英語の文を返す)と分ける。 */
 class StampError extends Error {}
 
+/** 顔に「＋」の印(スタンプを選ぶ欄を開く)。 */
+function StampIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+      <path d="M20.5 11.5a8.5 8.5 0 1 1-8-8" />
+      <path d="M8.5 14.5c1.8 2.2 5.2 2.2 7 0" />
+      <path d="M9 9.6v.6M15 9.6v.6M19 2.5v6M16 5.5h6" />
+    </svg>
+  );
+}
+
 /**
- * 1つの対象(ノート全体か、コメント1件)のスタンプの列。押されたものと「スタンプ＋」、その下に押した人。
+ * 1つの対象(ノート全体か、コメント1件)のスタンプの列。押されたものと、選ぶ欄を開く顔の印。
+ * 目立ちすぎないよう小さく出し、押した人の名前は開いた欄の中にだけ出す(2026-12-30)。コメントでは、印を名前の行の右端に置く(CSS)。
  * 選ぶ欄は浮かせず、すぐ下に開く(iPhone で浮かせた部品は崩れやすいため)。長押しは文字の選択とぶつかるので使わない。
  */
 export function NoteStampBar({ control, noteId, commentId = null }: { control: NoteStampControl; noteId: string; commentId?: string | null }) {
   const { currentId } = useMentionMembers();
-  const [picking, setPicking] = useState(false);
-  const [showPeople, setShowPeople] = useState(false);
-  const pickerId = useId();
-  const peopleId = useId();
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
   const target = { noteId, commentId };
-  const { groups, people } = summarizeNoteStamps(control.stamps, target, currentId);
+  const groups = summarizeNoteStamps(control.stamps, target, currentId);
   const mine = new Set<string>(groups.filter((group) => group.mine).map((group) => group.key));
   const error = control.error?.noteId === noteId && control.error.commentId === commentId ? control.error.message : "";
 
@@ -100,17 +109,20 @@ export function NoteStampBar({ control, noteId, commentId = null }: { control: N
         ))}
         <button
           type="button"
-          className="tp-stamp tp-stamp-add"
-          aria-expanded={picking}
-          aria-controls={pickerId}
-          onClick={() => setPicking(!picking)}
+          className="tp-stamp-open"
+          aria-label={groups.length > 0 ? "スタンプを選ぶ・押した人を見る" : "スタンプを選ぶ"}
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpen(!open)}
         >
-          {picking ? "とじる" : "スタンプ＋"}
+          <StampIcon />
+          {/* まだ誰も押していないノートでは、印だけだと何か分かりにくいので言葉も添える。 */}
+          {commentId === null && groups.length === 0 ? <span>スタンプ</span> : null}
         </button>
       </div>
 
-      {picking ? (
-        <div id={pickerId} className="tp-stamp-picker">
+      {open ? (
+        <div id={panelId} className="tp-stamp-panel">
           {[true, false].map((emoji) => (
             <div key={String(emoji)} className="tp-stamp-row">
               {NOTE_STAMPS.filter((stamp) => stamp.emoji === emoji).map((stamp) => (
@@ -123,7 +135,7 @@ export function NoteStampBar({ control, noteId, commentId = null }: { control: N
                   aria-label={stamp.name}
                   onClick={() => {
                     control.press(target, stamp.key);
-                    setPicking(false);
+                    setOpen(false);
                   }}
                 >
                   {stamp.label}
@@ -131,28 +143,16 @@ export function NoteStampBar({ control, noteId, commentId = null }: { control: N
               ))}
             </div>
           ))}
-          <span className="tp-small tp-muted">スタンプは Slack に通知しません。もう一度押すと外れます。</span>
-        </div>
-      ) : null}
-
-      {people.length > 0 ? (
-        <button
-          type="button"
-          className="tp-stamp-people"
-          aria-expanded={showPeople}
-          aria-controls={peopleId}
-          onClick={() => setShowPeople(!showPeople)}
-        >
-          {formatStampPeople(people)} <span aria-hidden="true">{showPeople ? "▲" : "▼"}</span>
-        </button>
-      ) : null}
-      {showPeople && people.length > 0 ? (
-        <div id={peopleId} className="tp-stamp-names">
-          {groups.map((group) => (
-            <div key={group.key}>
-              <b>{group.label}</b> {group.memberNames.join("、")}
+          <span className="tp-stamp-hint">Slack には通知しません</span>
+          {groups.length > 0 ? (
+            <div className="tp-stamp-names">
+              {groups.map((group) => (
+                <div key={group.key}>
+                  <b>{group.label}</b> {group.memberNames.join("、")}
+                </div>
+              ))}
             </div>
-          ))}
+          ) : null}
         </div>
       ) : null}
 
