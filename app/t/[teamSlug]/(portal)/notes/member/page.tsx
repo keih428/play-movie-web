@@ -11,6 +11,7 @@ import { getPracticeSchedule } from "@/lib/server/portal-calendar";
 import { getMember } from "@/lib/server/portal-member-store";
 import { listMemberMilestones } from "@/lib/server/portal-milestone-store";
 import { listComments, listNotes } from "@/lib/server/portal-note-store";
+import { listNoteStamps } from "@/lib/server/portal-note-stamp-store";
 import { requireMember } from "@/lib/server/portal-session";
 import { getTodayInJapan } from "@/lib/server/portal-training-store";
 
@@ -59,7 +60,8 @@ export default async function TeamMemberNotesPage({ params, searchParams }: Page
   // ノートの月ごとのマイルストーン(名前の横に出す)。
   const milestoneByMonth = new Map(targetMilestones.map((milestone) => [milestone.month, milestone.body]));
   const currentMilestone = milestoneByMonth.get(month) ?? null;
-  const comments = await listComments(notes.map((note) => note.id));
+  const noteIds = notes.map((note) => note.id);
+  const [comments, stamps] = await Promise.all([listComments(noteIds), listNoteStamps(noteIds)]);
   const noteByDate = new Map(notes.map((note) => [note.practiceDate, note]));
   // 練習日の枠に、練習日ではない日に書いたノートも混ぜて、新しい順に並べる(明日の分は、書いてあるときだけ)。
   const dates = [...new Set([...schedule.dates, ...noteByDate.keys()])]
@@ -93,12 +95,14 @@ export default async function TeamMemberNotesPage({ params, searchParams }: Page
         {dates.map((date) => {
           const note = noteByDate.get(date) ?? null;
           const noteComments = note ? comments.filter((comment) => comment.noteId === note.id) : [];
+          const noteStamps = note ? stamps.filter((stamp) => stamp.noteId === note.id) : [];
           if (note && isNoteWritten(note)) {
             return (
               <NoteCard
                 key={date}
                 note={note}
                 comments={noteComments}
+                stamps={noteStamps}
                 isMine={false}
                 canDelete={canModerateNotes(current)}
                 teamSlug={teamSlug}
@@ -125,6 +129,7 @@ export default async function TeamMemberNotesPage({ params, searchParams }: Page
               <NoteComments
                 compact
                 initialComments={noteComments}
+                initialStamps={noteStamps}
                 noteId={note?.id ?? null}
                 day={{ memberId: target.id, date }}
                 teamSlug={teamSlug}

@@ -10,6 +10,7 @@ import { buildTeamMilestonesPath, buildTeamNotesPath } from "@/lib/domain/team";
 import { getPracticeSchedule } from "@/lib/server/portal-calendar";
 import { getMilestone } from "@/lib/server/portal-milestone-store";
 import { getUnreadCounts, listNotes } from "@/lib/server/portal-note-store";
+import { listNoteStamps } from "@/lib/server/portal-note-stamp-store";
 import { requireMember } from "@/lib/server/portal-session";
 import { getTodayInJapan } from "@/lib/server/portal-training-store";
 
@@ -57,6 +58,11 @@ export default async function TeamMyNotesPage({ params, searchParams }: PageProp
     getMilestone(current.id, month),
     upcomingMonth ? getMilestone(current.id, upcomingMonth) : null,
   ]);
+  // ノート全体とコメントに付いた分を合わせた数。押すのは、開いた先のノートの画面で。
+  const stampCounts = new Map<string, number>();
+  for (const stamp of await listNoteStamps(notes.map((note) => note.id))) {
+    stampCounts.set(stamp.noteId, (stampCounts.get(stamp.noteId) ?? 0) + 1);
+  }
   const noteByDate = new Map(notes.map((note) => [note.practiceDate, note]));
 
   // 練習日の枠に、練習日ではない日に書いたノートも混ぜて、新しい順に並べる。
@@ -108,6 +114,7 @@ export default async function TeamMyNotesPage({ params, searchParams }: PageProp
           {shownDates.map((date) => {
             const note = noteByDate.get(date);
             const unread = note ? (unreadCounts[note.id] ?? 0) : 0;
+            const stampCount = note ? (stampCounts.get(note.id) ?? 0) : 0;
             return (
               <li key={date}>
                 <span className="tp-when">
@@ -118,7 +125,7 @@ export default async function TeamMyNotesPage({ params, searchParams }: PageProp
                   <Link className="tp-slot-body" href={`${basePath}/${note.id}`}>
                     <span className="tp-note-clamp tp-note-clamp-2">{note.body}</span>
                     <span className="tp-small tp-muted">
-                      コメント {note.commentCount}件
+                      コメント {note.commentCount}件{stampCount > 0 ? `・スタンプ ${stampCount}` : ""}
                       {unread > 0 ? <span className="tp-unread">新着 {unread}</span> : null}
                     </span>
                   </Link>
@@ -130,7 +137,7 @@ export default async function TeamMyNotesPage({ params, searchParams }: PageProp
                     <span className="tp-nowrap">まだ書いていない</span> <span className="tp-nowrap">→ 書く</span>
                     {note && note.commentCount > 0 ? (
                       <span className="tp-small tp-muted">
-                        {" "}(コメント {note.commentCount}件
+                        {" "}(コメント {note.commentCount}件{stampCount > 0 ? `・スタンプ ${stampCount}` : ""}
                         {unread > 0 ? <span className="tp-unread">新着 {unread}</span> : null})
                       </span>
                     ) : null}

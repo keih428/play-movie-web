@@ -9,12 +9,12 @@ type NoteDeleteButtonProps = {
   teamSlug: string;
 };
 
-/** 書いた本人とシステム担当に出す。消すと、付いているコメントも消える。 */
+/** 書いた本人とシステム担当に出す。消すと、付いているコメントとスタンプも消える。 */
 export function NoteDeleteButton({ noteId, redirectTo, teamSlug }: NoteDeleteButtonProps) {
   const [busy, setBusy] = useState(false);
 
   async function remove() {
-    if (!window.confirm("このノートを消します。付いているコメントも消えて、元に戻せません。よいですか?")) {
+    if (!window.confirm("このノートを消します。付いているコメントとスタンプも消えて、元に戻せません。よいですか?")) {
       return;
     }
     setBusy(true);
